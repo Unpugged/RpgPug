@@ -1,0 +1,86 @@
+diff --git a/src/platform/3ds/main.cpp b/src/platform/3ds/main.cpp
+--- a/src/platform/3ds/main.cpp
++++ b/src/platform/3ds/main.cpp
+@@ -42,6 +42,42 @@ namespace {
+ 	constexpr int SOC_BUFFERSIZE = 0x100000;
+ }
+ 
++// RpgCiaBuilder: CIAs built by RpgCiaBuilder ship romfs:/rpgcia.ini, whose
++// "SavePath=sdmc:/..." line says where the game's saves go. This keeps saves
++// in one place on the SD card whichever runtime a converted game uses.
++// RpgCiaBuilder also looks for the "romfs:/rpgcia.ini" string in this ELF to
++// tell whether the runtime supports the manifest.
++static std::string ReadRpgCiaSavePath() {
++	FILE* f = fopen("romfs:/rpgcia.ini", "r");
++	if (!f) return {};
++
++	std::string result;
++	char line[512];
++	while (fgets(line, sizeof(line), f)) {
++		std::string s(line);
++		while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) {
++			s.pop_back();
++		}
++		if (s.rfind("SavePath=", 0) == 0) {
++			result = s.substr(9);
++			break;
++		}
++	}
++	fclose(f);
++
++	// Only accept absolute SD card paths
++	if (result.rfind("sdmc:/", 0) != 0) return {};
++	return result;
++}
++
++// mkdir every component of an "sdmc:/a/b/c" path
++static void MakeDirs(const std::string& path) {
++	for (size_t pos = path.find('/', 6); pos != std::string::npos; pos = path.find('/', pos + 1)) {
++		mkdir(path.substr(0, pos).c_str(), 0777);
++	}
++	mkdir(path.c_str(), 0777);
++}
++
+ static void start3DSLink() {
+ 	// only do socket stuff, if sent by 3dslink
+ 	if (!__3dslink_host.s_addr) return;
+@@ -153,19 +189,27 @@ int main(int argc, char* argv[]) {
+ 		Output::Debug("Running packaged game from RomFS.");
+ 		ctr_dir = "romfs:/";
+ 
+-		if (is_cia) {
+-			// CIA savepath is unique for any ID
+-			u64 title_id;
+-			APT_GetProgramID(&title_id);
+-			sprintf(tmp_path, "sdmc:/easyrpg-player/%016llX", title_id);
+-
+-			// Create dirs if they don't exist
+-			mkdir("sdmc:/easyrpg-player", 0777);
+-			mkdir(tmp_path, 0777);
++		std::string rpgcia_save = ReadRpgCiaSavePath();
++		if (!rpgcia_save.empty()) {
++			// Save path chosen by RpgCiaBuilder
++			MakeDirs(rpgcia_save);
++			args.push_back("--save-path");
++			args.push_back(rpgcia_save);
++		} else {
++			if (is_cia) {
++				// CIA savepath is unique for any ID
++				u64 title_id;
++				APT_GetProgramID(&title_id);
++				sprintf(tmp_path, "sdmc:/easyrpg-player/%016llX", title_id);
++
++				// Create dirs if they don't exist
++				mkdir("sdmc:/easyrpg-player", 0777);
++				mkdir(tmp_path, 0777);
++			}
++
++			args.push_back("--save-path");
++			args.push_back(tmp_path);
+ 		}
+-
+-		args.push_back("--save-path");
+-		args.push_back(tmp_path);
+ 	} else if(is_cia) {
+ 		// No RomFS -> load games from hardcoded path
+ 		ctr_dir = tmp_path;

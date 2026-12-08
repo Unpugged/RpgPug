@@ -1,0 +1,16 @@
+bin/
+obj/
+.vs/
+*.user
+*.cia
+
+# External tools are downloaded/built by each user, not committed
+tools/*
+!tools/README.md
+!tools/easyrpg-rpgcia-savepath.patch
+
+# Build output and local test files
+dist/
+backups/
+test-cias/
+outputs/
