@@ -77,7 +77,9 @@ public sealed class CiaBuilder(ToolPaths tools)
             // Save location contract (romfs:/rpgcia.ini)
             string runtimeElf = tools.RuntimeElfFor(project.Game.Engine)!;
             string savePath = SaveData.SavePathOnSd(project.SaveRoot, project.UniqueId, runtimeHonoursManifest: true);
-            SaveData.WriteManifest(Path.Combine(work, "romfs"), project, savePath);
+            SaveData.WriteManifest(Path.Combine(work, "romfs"), project, savePath, runtimeElf: runtimeElf);
+            Log(BuildLogLevel.Info, $"Build \"{project.EffectiveBuildLabel}\", runtime {runtimeElf} " +
+                $"(md5 {SaveData.RuntimeMd5(runtimeElf)}, {File.GetLastWriteTime(runtimeElf):yyyy-MM-dd HH:mm}).");
             if (RuntimeInspector.HonoursManifest(runtimeElf))
                 Log(BuildLogLevel.Info, $"Saves on the 3DS: {savePath}");
             else

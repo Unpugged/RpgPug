@@ -93,8 +93,16 @@ public static partial class SaveData
         return new SaveExportResult(target, copied, skipped);
     }
 
+    /// <summary>MD5 of a runtime ELF, short form: shows which runtime build a CIA carries.</summary>
+    public static string RuntimeMd5(string elfPath)
+    {
+        using var f = File.OpenRead(elfPath);
+        return Convert.ToHexString(System.Security.Cryptography.MD5.HashData(f)).ToLowerInvariant();
+    }
+
     /// <summary>Writes romfs:/rpgcia.ini. Runtimes only read the SavePath line; the rest is for people.</summary>
-    public static void WriteManifest(string romfsRoot, CiaProject project, string savePath, string? gameRoot = null)
+    public static void WriteManifest(string romfsRoot, CiaProject project, string savePath, string? gameRoot = null,
+        string? runtimeElf = null)
     {
         var sb = new StringBuilder()
             .AppendLine("; Written by RpgCiaBuilder. Runtimes read SavePath to decide where saves go.")
@@ -105,6 +113,10 @@ public static partial class SaveData
             .AppendLine($"Engine={project.Game.Engine}")
             .AppendLine($"SavePath={savePath}");
         if (gameRoot is not null) sb.AppendLine($"GameRoot={gameRoot}");
+        // Build identity: the runtime logs these first, so a log always says which CIA produced it.
+        sb.AppendLine($"Build={project.EffectiveBuildLabel.ReplaceLineEndings(" ")}")
+          .AppendLine($"Packaged={DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        if (runtimeElf is not null && File.Exists(runtimeElf)) sb.AppendLine($"RuntimeMd5={RuntimeMd5(runtimeElf)}");
         File.WriteAllText(Path.Combine(romfsRoot, ManifestFileName), sb.ToString(), new UTF8Encoding(false));
     }
 }

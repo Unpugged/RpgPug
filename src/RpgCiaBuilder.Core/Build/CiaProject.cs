@@ -52,6 +52,11 @@ public sealed class CiaProject
             ? SdCardPath
             : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(OutputPath)) ?? ".", SaveData.LocalSdFolderName);
 
+    /// <summary>Build name written into romfs:/rpgcia.ini; the runtime logs it on line 1. Null: the CIA's file name.</summary>
+    public string? BuildLabel { get; set; }
+    public string EffectiveBuildLabel =>
+        !string.IsNullOrWhiteSpace(BuildLabel) ? BuildLabel! : Path.GetFileNameWithoutExtension(OutputPath);
+
     // Memory layout: Old 3DS mode / New 3DS extended mode
     public string SystemMode { get; set; } = "64MB";
     /// <summary>"178MB" (dev units only; retail consoles show a black screen) is read as 124MB, the retail maximum.</summary>

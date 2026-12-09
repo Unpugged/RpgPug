@@ -58,6 +58,7 @@ internal static class Program
           --elf <easyrpg-player.elf>  --vxace-elf <vxace3ds.elf>   (both ship in tools\)
           --ffmpeg <exe>           ffmpeg for VX Ace movies (ffprobe must be beside it)
           --keep-work              Keep the temp work folder
+          --label <text>           Build name logged on line 1 of the runtime's log (default: CIA file name)
         """;
 
     private static async Task<int> Main(string[] args)
@@ -172,6 +173,7 @@ internal static class Program
         if (o.Id is { } id) p.UniqueId = id;
         if (o.ProductCode is { } pc) p.ProductCode = pc;
         if (o.Output is { } output) p.OutputPath = Path.GetFullPath(output);
+        if (o.Label is { } label) p.BuildLabel = label;
 
         if (o.Icon is { } icon)
         {
@@ -277,6 +279,7 @@ internal sealed class Options
     public bool DetectOnly { get; private set; }
     public string? ExportAssetsDir { get; private set; }
     public string? Output { get; private set; }
+    public string? Label { get; private set; }
     public string? Title { get; private set; }
     public string? LongTitle { get; private set; }
     public string? Publisher { get; private set; }
@@ -319,6 +322,7 @@ internal sealed class Options
                 case "--detect": o.DetectOnly = true; break;
                 case "--export-assets": o.ExportAssetsDir = Next(); break;
                 case "-o" or "--output": o.Output = Next(); break;
+                case "--label": o.Label = Next(); break;
                 case "--title": o.Title = Next(); break;
                 case "--long-title": o.LongTitle = Next(); break;
                 case "--publisher": o.Publisher = Next(); break;
