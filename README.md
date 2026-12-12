@@ -57,7 +57,8 @@ git clone --recurse-submodules https://github.com/Unpugged/RpgPug
 Already cloned without it? Run `git submodule update --init --recursive`.
 
 The programs in `tools/` are not in the repository. To build CIAs from a source checkout, put `makerom.exe`,
-`bannertool.exe`, `ffmpeg.exe`, `ffprobe.exe` and the runtime ELFs there yourself (see [tools/README.md](tools/README.md)).
+`bannertool.exe`, `ffmpeg.exe`, `ffprobe.exe` and the runtime ELFs there yourself ([tools/README.md](tools/README.md) says where to get each one).
+The packaged download already includes them all.
 
 ## Projects
 
@@ -69,10 +70,13 @@ src/
   RpgPug.Cli    console app "rpgcia": same pipeline, everything auto-detected
 tools/                 everything the build needs (included in the packaged download only): makerom, bannertool,
                        easyrpg-player.elf, vxace3ds.elf, ffmpeg/ffprobe (see tools/README.md)
+licenses/              licence texts for everything bundled in the download
 outputs/               built CIAs go here by default (change it in the app, e.g. to your SD card)
 ```
 
 Build: `dotnet build` (.NET 9 SDK, Windows).
+Package the download: `powershell -ExecutionPolicy Bypass -File publish.ps1`. It writes `dist/RpgPug-win-x64.zip` with the app,
+the CLI, .NET itself, everything in `tools/` and the licence texts, so it runs on a PC with nothing installed.
 Run the GUI: `src\RpgPug.App\bin\Debug\net9.0-windows\RpgPug.exe`. You can drop a game folder on the window.
 
 ## What gets auto-detected
