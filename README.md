@@ -1,4 +1,4 @@
-# RPG Maker → 3DS CIA Builder
+# RpgPug: RPG Maker → 3DS CIA builder
 
 Turns an RPG Maker game folder into an installable 3DS `.cia`, in the style of New Super Ultimate Injector:
 pick a game and everything is auto-detected (engine, title, icon, banner). Change anything you like, then click **Build CIA**.
@@ -37,7 +37,7 @@ system, and homebrew isn't allowed to include it. Every homebrew app, these game
 
 Emulators such as Azahar/Citra don't need this file.
 
-If a game is still silent, check `sd:/vxace3ds/log.txt` (VX Ace games). It says `Audio off: ndspInit failed` when the
+If a game is still silent, check `sd:/rpgcia/vxace3ds/log.txt` (VX Ace games). It says `Audio off: ndspInit failed` when the
 firmware is missing.
 
 ### Movies (VX Ace)
@@ -46,20 +46,34 @@ The 3DS can't decode the Theora `.ogv` movies VX Ace uses, so the builder conver
 format (at most 400×240, 30 fps) while building, using the `ffmpeg.exe` and `ffprobe.exe` that ship in `tools/`.
 If they're removed, the build still works and the game skips its movies.
 
+## Getting the source
+
+The VX Ace runtime, [VxAce3DS](https://github.com/Unpugged/VxAce3DS), is a submodule, so one command gets everything:
+
+```
+git clone --recurse-submodules https://github.com/Unpugged/RpgPug
+```
+
+Already cloned without it? Run `git submodule update --init --recursive`.
+
+The programs in `tools/` are not in the repository. To build CIAs from a source checkout, put `makerom.exe`,
+`bannertool.exe`, `ffmpeg.exe`, `ffprobe.exe` and the runtime ELFs there yourself (see [tools/README.md](tools/README.md)).
+
 ## Projects
 
 ```
+VxAce3DS/              the VX Ace runtime and its analyzer (submodule; has its own README)
 src/
-  RpgCiaBuilder.Core   detection, icon/banner extraction + rendering, build pipeline (shared)
-  RpgCiaBuilder.App    WPF GUI, MVVM (Views → ViewModels → Core; dialogs behind IDialogService)
-  RpgCiaBuilder.Cli    console app "rpgcia": same pipeline, everything auto-detected
-tools/                 everything the build needs, shipped ready to use: makerom, bannertool,
+  RpgPug.Core   detection, icon/banner extraction + rendering, build pipeline (shared)
+  RpgPug.App    WPF GUI, MVVM (Views → ViewModels → Core; dialogs behind IDialogService)
+  RpgPug.Cli    console app "rpgcia": same pipeline, everything auto-detected
+tools/                 everything the build needs (included in the packaged download only): makerom, bannertool,
                        easyrpg-player.elf, vxace3ds.elf, ffmpeg/ffprobe (see tools/README.md)
 outputs/               built CIAs go here by default (change it in the app, e.g. to your SD card)
 ```
 
 Build: `dotnet build` (.NET 9 SDK, Windows).
-Run the GUI: `src\RpgCiaBuilder.App\bin\Debug\net9.0-windows\RpgCiaBuilder.exe`. You can drop a game folder on the window.
+Run the GUI: `src\RpgPug.App\bin\Debug\net9.0-windows\RpgPug.exe`. You can drop a game folder on the window.
 
 ## What gets auto-detected
 
@@ -132,7 +146,8 @@ Run `rpgcia --help` for every option.
 
 ## Still to verify on a real 3DS or emulator
 
-The pipeline has been tested end to end with stub tools; real CIAs have not been built yet. Check these first:
+VX Ace: LonaRPG has booted to its main window on a real New 3DS XL. Input and background movement are still slow.
+Still worth checking:
 
 - **`template.rsf`:** this is the standard homebrew template. It can be overridden by dropping a `template.rsf` in `tools/`.
 - **Non-ASCII titles:** some bannertool builds mangle non-ASCII titles (the log warns when a title has them).

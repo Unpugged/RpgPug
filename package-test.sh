@@ -4,15 +4,15 @@
 # The label (e.g. fix15b-memraise) becomes the CIA name and line 1 of the 3DS log.
 set -e
 label="${1:?usage: package-test.sh <label> [game folder]}"
-game="${2:-/c/Users/19196/Desktop/misc/Translate/LonaRPG}"
+game="${2:-$HOME/Desktop/misc/Translate/LonaRPG}"
 here="$(cd "$(dirname "$0")" && pwd)"
-elf="$here/../VxAce3DS/runtime/vxace3ds.elf"
-dist="$here/dist/RpgCiaBuilder"
+elf="$here/VxAce3DS/runtime/vxace3ds.elf"
+dist="$here/dist/RpgPug"
 
 cp "$elf" "$here/tools/vxace3ds.elf"
-dotnet publish "$here/src/RpgCiaBuilder.Cli" -c Release -r win-x64 --self-contained true -o "$dist" -p:DebugType=none -v q
+dotnet publish "$here/src/RpgPug.Cli" -c Release -r win-x64 --self-contained true -o "$dist" -p:DebugType=none -v q
 mkdir -p "$dist/tools" "$dist/outputs" "$here/test-cias"
-cp -r "$here/tools/." "$dist/tools/"     # the CLI reads tools from dist/RpgCiaBuilder/tools, not the dist root
+cp -r "$here/tools/." "$dist/tools/"     # the CLI reads tools from dist/RpgPug/tools, not the dist root
 
 want=$(md5sum < "$elf" | cut -c1-32)
 have=$(md5sum < "$dist/tools/vxace3ds.elf" | cut -c1-32)

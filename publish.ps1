@@ -1,10 +1,10 @@
-# Builds the download: dist\RpgCiaBuilder\ (app + CLI + tools + outputs) and dist\RpgCiaBuilder-win-x64.zip.
+# Builds the download: dist\RpgPug\ (app + CLI + tools + outputs) and dist\RpgPug-win-x64.zip.
 # Self-contained, so users don't need to install .NET. Run from the repo root: powershell -File publish.ps1
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $dist = Join-Path $root 'dist'
-$out  = Join-Path $dist 'RpgCiaBuilder'
-$zip  = Join-Path $dist 'RpgCiaBuilder-win-x64.zip'
+$out  = Join-Path $dist 'RpgPug'
+$zip  = Join-Path $dist 'RpgPug-win-x64.zip'
 
 $required = 'makerom.exe', 'bannertool.exe', 'easyrpg-player.elf', 'vxace3ds.elf', 'ffmpeg.exe', 'ffprobe.exe'
 foreach ($f in $required) {
@@ -14,7 +14,7 @@ foreach ($f in $required) {
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 if (Test-Path $zip) { Remove-Item $zip -Force }
 
-foreach ($proj in 'RpgCiaBuilder.App', 'RpgCiaBuilder.Cli') {
+foreach ($proj in 'RpgPug.App', 'RpgPug.Cli') {
     dotnet publish (Join-Path $root "src\$proj") -c Release -r win-x64 --self-contained true -o $out -p:DebugType=none
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish $proj failed" }
 }

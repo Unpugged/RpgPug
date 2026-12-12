@@ -1,12 +1,15 @@
 # tools/
 
-Everything the builder needs ships in this folder, ready to use. You don't need to download, build or patch anything.
+In the packaged download, everything the builder needs ships in this folder, ready to use.
+
+In a source checkout only this file and the patch are here: the programs below are not committed, so add them yourself.
+`vxace3ds.elf` is built from the `VxAce3DS` submodule (see its `runtime/README.md`).
 
 | File | What it is |
 |---|---|
 | `makerom.exe` | Builds the CIA (Project_CTR) |
 | `bannertool.exe` | Builds the SMDH icon and the Home Menu banner |
-| `easyrpg-player.elf` | EasyRPG Player for 3DS, the runtime for RPG Maker 2000/2003 games. Built with RpgCiaBuilder's save-folder support included |
+| `easyrpg-player.elf` | EasyRPG Player for 3DS, the runtime for RPG Maker 2000/2003 games. Built with RpgPug's save-folder support included |
 | `vxace3ds.elf` | VxAce3DS, the runtime for RPG Maker VX Ace games |
 | `ffmpeg.exe`, `ffprobe.exe`, `ffmpeg-LICENSE.txt` | Convert VX Ace movies to a format the 3DS can play |
 | `template.rsf` *(optional, not included)* | Drop one here to replace the built-in RSF, only if you need different permissions or memory settings |

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Shared logic for the GUI and the console app: game detection, icon/banner
+    extraction and rendering, and the CIA build pipeline.
+    UseWPF is only for WPF's imaging codecs (PNG/BMP/ICO decode + PNG encode);
+    nothing in here creates windows.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RpgPug.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Build\template.rsf" LogicalName="RpgPug.Core.template.rsf" />
+  </ItemGroup>
+
+</Project>
