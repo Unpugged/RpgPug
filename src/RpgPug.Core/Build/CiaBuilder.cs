@@ -67,7 +67,8 @@ public sealed class CiaBuilder(ToolPaths tools)
             var stats = await Task.Run(() => RomFsStager.Stage(project.Game.RootPath, Path.Combine(work, "romfs"),
                 project.ExcludeWindowsBinaries, project.RtpPath, m => Log(BuildLogLevel.Info, m), ct,
                 // VxAce3DS lowercases every romfs path it opens (RomFS lookups are case-sensitive, RPG Maker's aren't).
-                lowercaseNames: project.Game.Engine == EngineKind.VxAce), ct);
+                lowercaseNames: project.Game.Engine == EngineKind.VxAce,
+                archiveName: project.Game.Engine == EngineKind.VxAce ? "Game.rgss3a" : null), ct);
             Log(BuildLogLevel.Info, $"RomFS: {stats.GameFiles + stats.RtpFiles} files, {FormatSize(stats.TotalBytes)}.");
 
             // VX Ace movies: the 3DS runtime can't decode Theora, so convert Movies/* to .vxm + .ogg.
