@@ -150,7 +150,7 @@ Run `rpgcia --help` for every option.
 
 ## Still to verify on a real 3DS or emulator
 
-VX Ace: LonaRPG has booted to its main window on a real New 3DS XL. Input and background movement are still slow.
+VX Ace: LonaRPG is playable on a real New 3DS XL, close to full speed outside crowded areas. Other VX Ace games are next.
 Still worth checking:
 
 - **`template.rsf`:** this is the standard homebrew template. It can be overridden by dropping a `template.rsf` in `tools/`.
