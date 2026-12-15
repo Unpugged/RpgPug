@@ -18,3 +18,4 @@ outputs/
 
 # Local copies of known-good test builds
 stable-builds/
+__pycache__/
