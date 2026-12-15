@@ -17,6 +17,13 @@ public sealed record ImageChoice(string Path, string Label)
     public override string ToString() => Label;
 }
 
+/// <summary>One choice in the banner-motion selector.</summary>
+public sealed record MotionChoice(BannerMotion Motion, bool IsAvailable)
+{
+    public string Name => Motion.DisplayName();
+    public string Description => IsAvailable ? Motion.Description() : "Not included in this copy of RpgPug.";
+}
+
 public sealed class MainViewModel : ObservableObject
 {
     private const string WavFilter = "WAV audio|*.wav";
@@ -30,7 +37,7 @@ public sealed class MainViewModel : ObservableObject
         nameof(LastBuiltCia), nameof(IconSourceLabel), nameof(BannerSourceLabel),
         nameof(OldModelStatus), nameof(OldModelDetails), nameof(OldModelConcern), nameof(IsCustomPreset),
         nameof(SaveLocationText), nameof(SaveLocationWarning), nameof(PcSavesText),
-        nameof(Problems), nameof(ShowLog), nameof(HasGameNotes), nameof(GameTitle),
+        nameof(Problems), nameof(ShowLog), nameof(HasGameNotes), nameof(GameTitle), nameof(MovingBanner),
     ];
 
     private readonly IDialogService _dialogs;
@@ -243,6 +250,38 @@ public sealed class MainViewModel : ObservableObject
 
     private BitmapSource? _bannerPreview;
     public BitmapSource? BannerPreview { get => _bannerPreview; private set => SetProperty(ref _bannerPreview, value); }
+
+    public IReadOnlyList<MotionChoice> MotionChoices { get; } =
+        Enum.GetValues<BannerMotion>().Select(m => new MotionChoice(m, BannerTemplate.IsAvailable(m))).ToArray();
+
+    private MotionChoice? _selectedMotion;
+    /// <summary>Still, or the picture on a moving card. The preview animates the same keyframes the 3DS plays.</summary>
+    public MotionChoice SelectedMotion
+    {
+        get => _selectedMotion ??= MotionChoices[0];
+        set
+        {
+            if (value is null || !SetProperty(ref _selectedMotion, value)) return;
+            MovingBanner = value.Motion != BannerMotion.Still && value.IsAvailable ? TryLoadTemplate(value.Motion) : null;
+        }
+    }
+
+    private BannerTemplate? _movingBanner;
+    /// <summary>The template the preview animates; null for a still banner.</summary>
+    public BannerTemplate? MovingBanner { get => _movingBanner; private set => SetProperty(ref _movingBanner, value); }
+
+    private BannerTemplate? TryLoadTemplate(BannerMotion motion)
+    {
+        try
+        {
+            return BannerTemplate.Load(motion);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            AddLog(BuildLogLevel.Error, $"Couldn't load the {motion.DisplayName()} banner: {ex.Message}");
+            return null;
+        }
+    }
 
     private bool _pixelArtScaling = true;
     public bool PixelArtScaling
@@ -823,6 +862,7 @@ public sealed class MainViewModel : ObservableObject
             BannerSourceDescription = BannerSourceLabel,
             BannerFit = BannerFit,
             BannerAudioPath = NullIfEmpty(BannerAudioPath),
+            BannerMotion = SelectedMotion.Motion,
             PixelArtScaling = PixelArtScaling,
             RtpPath = NullIfEmpty(RtpFolder),
             ExcludeWindowsBinaries = ExcludeWindowsBinaries,

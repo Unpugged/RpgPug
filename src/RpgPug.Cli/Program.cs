@@ -31,6 +31,7 @@ internal static class Program
           --banner <image>         Banner source (default: first title-screen image)
           --icon-fit fill|fit|stretch      (default fit)
           --banner-fit fill|fit|stretch    (default fill)
+          --banner-motion still|sway|spin  Flat banner, or the picture on a moving 3D card (default still)
           --icon-bg <#RRGGBB>      Icon background colour (default #FFFFFF)
           --smooth                 Smooth scaling instead of pixel-art scaling
           --audio <file.wav>       Banner jingle, about 3 s (default: silence)
@@ -122,7 +123,8 @@ internal static class Program
         int pcSaves = SaveData.FindSaves(game.RootPath).Count;
 
         Console.WriteLine($"  Icon:    {project.IconSourceDescription}");
-        Console.WriteLine($"  Banner:  {project.BannerSourceDescription}");
+        Console.WriteLine($"  Banner:  {project.BannerSourceDescription}" +
+            (project.BannerMotion == BannerMotion.Still ? "" : $"  ({project.BannerMotion.DisplayName()})"));
         Console.WriteLine($"  ID:      {TitleIds.Format(project.UniqueId)}  {project.ProductCode}  (title ID {SaveData.FormatTitleId(project.UniqueId)})");
         Console.WriteLine($"  Saves:   {savePath}" + (pcSaves > 0 ? $"  ({pcSaves} PC save(s) found)" : ""));
         if (customRuntime)
@@ -187,6 +189,7 @@ internal static class Program
         }
         if (o.IconFit is { } iconFit) p.IconFit = iconFit;
         if (o.BannerFit is { } bannerFit) p.BannerFit = bannerFit;
+        if (o.BannerMotion is { } motion) p.BannerMotion = motion;
         if (o.IconBackground is { } bg) p.IconBackground = bg;
         if (o.Smooth) p.PixelArtScaling = false;
         p.BannerAudioPath = o.Audio;
@@ -289,6 +292,7 @@ internal sealed class Options
     public string? Banner { get; private set; }
     public FitMode? IconFit { get; private set; }
     public FitMode? BannerFit { get; private set; }
+    public BannerMotion? BannerMotion { get; private set; }
     public Rgb? IconBackground { get; private set; }
     public bool Smooth { get; private set; }
     public string? Audio { get; private set; }
@@ -334,6 +338,11 @@ internal sealed class Options
                 case "--banner": o.Banner = Next(); break;
                 case "--icon-fit": o.IconFit = ParseFit(Next()); break;
                 case "--banner-fit": o.BannerFit = ParseFit(Next()); break;
+                case "--banner-motion":
+                    var motionName = Next();
+                    o.BannerMotion = Enum.TryParse<BannerMotion>(motionName, ignoreCase: true, out var m) && Enum.IsDefined(m)
+                        ? m : throw new ArgumentException($"--banner-motion must be still, sway or spin (got '{motionName}').");
+                    break;
                 case "--icon-bg":
                     o.IconBackground = Rgb.TryParse(Next(), out var c) ? c : throw new ArgumentException("--icon-bg must be #RRGGBB.");
                     break;

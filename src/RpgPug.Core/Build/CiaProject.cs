@@ -31,6 +31,9 @@ public sealed class CiaProject
     public FitMode BannerFit { get; set; } = FitMode.Fill;
     public string? BannerAudioPath { get; set; }
 
+    /// <summary>Whether the banner is a flat picture or the picture on a moving 3D card.</summary>
+    public BannerMotion BannerMotion { get; set; } = BannerMotion.Still;
+
     /// <summary>Upscale small pixel art crisply (integer nearest-neighbour, then smooth downscale).</summary>
     public bool PixelArtScaling { get; set; } = true;
 
@@ -154,6 +157,8 @@ public sealed class CiaProject
             if (!File.Exists(BannerAudioPath)) errors.Add("Banner sound file not found.");
             else if (!BannerAudioPath.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) errors.Add("Banner sound must be a .wav file.");
         }
+        if (!BannerTemplate.IsAvailable(BannerMotion))
+            errors.Add($"This copy of RpgPug has no \"{BannerMotion.DisplayName()}\" banner. Choose another banner motion.");
         if (!string.IsNullOrWhiteSpace(RtpPath) && !Directory.Exists(RtpPath)) errors.Add("RTP folder not found.");
 
         if (SaveData.ValidateSaveRoot(SaveRoot) is { } saveRootError) errors.Add(saveRootError);

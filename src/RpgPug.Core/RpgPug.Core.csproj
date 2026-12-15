@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Build\template.rsf" LogicalName="RpgPug.Core.template.rsf" />
+    <!-- Moving-banner templates, made by tools/banner/make_templates.py -->
+    <EmbeddedResource Include="Build\Banners\*.cgfx;Build\Banners\*.json" LogicalName="RpgPug.Core.Banners.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

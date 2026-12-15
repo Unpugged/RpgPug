@@ -7,7 +7,7 @@ namespace RpgPug.Core.Build;
 /// The build pipeline:
 ///   1. render icon.png (48×48) and banner.png (256×128), prepare banner.wav
 ///   2. bannertool makesmdh   → icon.icn     (Home Menu icon + titles)
-///   3. bannertool makebanner → banner.bnr   (top-screen banner + jingle)
+///   3. bannertool makebanner → banner.bnr   (top-screen banner + jingle; a moving banner goes in as banner.cgfx)
 ///   4. copy game (+ RTP) into romfs/
 ///   5. makerom -f cia with the EasyRPG ELF, RSF, icon, banner and RomFS → .cia
 /// All intermediate files live in a temp work folder, and makerom runs inside it with
@@ -59,8 +59,22 @@ public sealed class CiaBuilder(ToolPaths tools)
             await RunToolAsync(tools.BannerTool!, work, Log, ct,
                 "makesmdh", "-s", project.ShortTitle, "-l", OrDefault(project.LongTitle, project.ShortTitle),
                 "-p", OrDefault(project.Publisher, "Unknown"), "-i", "icon.png", "-o", "icon.icn");
-            await RunToolAsync(tools.BannerTool!, work, Log, ct,
-                "makebanner", "-i", "banner.png", "-a", "banner.wav", "-o", "banner.bnr");
+            if (project.BannerMotion == BannerMotion.Still)
+            {
+                await RunToolAsync(tools.BannerTool!, work, Log, ct,
+                    "makebanner", "-i", "banner.png", "-a", "banner.wav", "-o", "banner.bnr");
+            }
+            else
+            {
+                // The picture on a moving card: our template scene with the banner swapped in, packed by bannertool.
+                byte[] cgfx = await Task.Run(() => BannerTemplate.Load(project.BannerMotion).Build(project.RenderBanner()), ct);
+                if (cgfx.Length > BannerTemplate.MaxCgfxBytes)
+                    throw new BuildException($"The {project.BannerMotion.DisplayName()} banner is {FormatSize(cgfx.Length)}; the HOME Menu allows {FormatSize(BannerTemplate.MaxCgfxBytes)}.");
+                await File.WriteAllBytesAsync(Path.Combine(work, "banner.cgfx"), cgfx, ct);
+                Log(BuildLogLevel.Info, $"Banner: {project.BannerMotion.DisplayName()} ({project.BannerMotion.Description()})");
+                await RunToolAsync(tools.BannerTool!, work, Log, ct,
+                    "makebanner", "-ci", "banner.cgfx", "-a", "banner.wav", "-o", "banner.bnr");
+            }
 
             // 4. RomFS
             Log(BuildLogLevel.Info, "Staging RomFS…");

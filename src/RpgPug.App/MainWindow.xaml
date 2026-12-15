@@ -4,10 +4,11 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:RpgPug.App.ViewModels"
+        xmlns:ctl="clr-namespace:RpgPug.App.Controls"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="RpgPug: RPG Maker games to 3DS"
-        Width="1100" Height="760" MinWidth="960" MinHeight="620"
+        Width="1100" Height="810" MinWidth="960" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource WindowBrush}"
         Foreground="{StaticResource TextBrush}"
@@ -139,8 +140,11 @@
                                         <GradientStop Color="#1C202B" Offset="1" />
                                     </LinearGradientBrush>
                                 </Grid.Background>
+                                <ctl:MovingBannerView Picture="{Binding BannerPreview}" Animation="{Binding MovingBanner}"
+                                                      Visibility="{Binding MovingBanner, Converter={StaticResource NotEmptyToVisibility}}" />
                                 <Image Source="{Binding BannerPreview}" Width="256" Height="128"
-                                       RenderOptions.BitmapScalingMode="NearestNeighbor">
+                                       RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                       Visibility="{Binding MovingBanner, Converter={StaticResource EmptyToVisibility}}">
                                     <Image.Effect>
                                         <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.5" />
                                     </Image.Effect>
@@ -182,7 +186,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition /><RowDefinition /><RowDefinition />
+                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                             </Grid.RowDefinitions>
 
                             <TextBlock Text="Banner" Style="{StaticResource FieldLabel}" />
@@ -199,8 +203,16 @@
                                         ToolTip="Save the banner as a PNG…" />
                             </StackPanel>
 
-                            <TextBlock Grid.Row="1" Text="Icon" Style="{StaticResource FieldLabel}" />
-                            <DockPanel Grid.Row="1" Grid.Column="1"
+                            <TextBlock Grid.Row="1" Text="Motion" Style="{StaticResource FieldLabel}" />
+                            <DockPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,3">
+                                <ListBox DockPanel.Dock="Left" Style="{StaticResource Segmented}" ItemsSource="{Binding MotionChoices}"
+                                         SelectedItem="{Binding SelectedMotion}" />
+                                <TextBlock Text="{Binding SelectedMotion.Description}" Style="{StaticResource Hint}" Margin="10,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <TextBlock Grid.Row="2" Text="Icon" Style="{StaticResource FieldLabel}" />
+                            <DockPanel Grid.Row="2" Grid.Column="1"
                                        ToolTip="Background colour. 3DS icons have no transparency, so see-through areas get this colour.">
                                 <TextBlock DockPanel.Dock="Left" Text="Background" Foreground="{StaticResource MutedTextBrush}"
                                            VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -209,7 +221,7 @@
                                         Background="{Binding IconBackgroundText, Converter={StaticResource HexToBrush}}" />
                                 <TextBox FontFamily="Consolas" Text="{Binding IconBackgroundText, UpdateSourceTrigger=PropertyChanged}" />
                             </DockPanel>
-                            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal">
+                            <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal">
                                 <ComboBox Width="78" Margin="6,3,0,3" ItemsSource="{Binding FitModes}" SelectedItem="{Binding IconFit}"
                                           ToolTip="How the picture fills 48 × 48" />
                                 <Button Style="{StaticResource IconButton}" Content="&#xE8E5;" Command="{Binding LoadIconCommand}"
@@ -220,10 +232,10 @@
                                         ToolTip="Save the icon as a PNG…" />
                             </StackPanel>
 
-                            <TextBlock Grid.Row="2" Text="Sound" Style="{StaticResource FieldLabel}" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding BannerAudioPath, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBlock Grid.Row="3" Text="Sound" Style="{StaticResource FieldLabel}" />
+                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding BannerAudioPath, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="WAV played when the game is selected on the HOME Menu (about 3 seconds)" />
-                            <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal">
+                            <StackPanel Grid.Row="3" Grid.Column="2" Orientation="Horizontal">
                                 <TextBlock Text="{Binding AudioInfo}" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Center"
                                            Width="78" Margin="6,0,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding AudioInfo}" />
                                 <Button Style="{StaticResource IconButton}" Content="&#xE8E5;" Command="{Binding BrowseAudioCommand}"

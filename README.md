@@ -128,7 +128,8 @@ build. If you set your own runtime ELF under **Tools** and it doesn't read the m
 ## Build pipeline
 
 1. Render `icon.png` and `banner.png`, and write `banner.wav` (your WAV, or 1 s of silence).
-2. `bannertool makesmdh` → `icon.icn`, then `bannertool makebanner` → `banner.bnr`.
+2. `bannertool makesmdh` → `icon.icn`, then `bannertool makebanner` → `banner.bnr`. A moving banner (Sway / Spin) is first
+   built as `banner.cgfx` from a template ([tools/banner](tools/banner/README.md)) and passed with `-ci`.
 3. Copy the game into `romfs/`, leaving out `.exe`/`.dll` and optionally merging an RTP. The game's own files win.
 4. `makerom -f cia` with the runtime ELF for the engine (EasyRPG or VxAce3DS), `template.rsf`, icon, banner and RomFS.
    EasyRPG's 3DS build starts a game automatically when `romfs:/RPG_RT.lmt` exists,

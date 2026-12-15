@@ -8,6 +8,7 @@ obj/
 tools/*
 !tools/README.md
 !tools/easyrpg-rpgcia-savepath.patch
+!tools/banner/
 
 # Build output and local test files
 dist/
