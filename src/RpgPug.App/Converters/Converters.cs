@@ -22,26 +22,6 @@ public sealed class NotEmptyToVisibilityConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Visible when the value is null or an empty string (the opposite of <see cref="NotEmptyToVisibilityConverter"/>).</summary>
-public sealed class EmptyToVisibilityConverter : IValueConverter
-{
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is null || value is string { Length: 0 } ? Visibility.Visible : Visibility.Collapsed;
-
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
-        throw new NotSupportedException();
-}
-
-/// <summary>Collapsed when true, visible when false.</summary>
-public sealed class InverseBoolToVisibilityConverter : IValueConverter
-{
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is true ? Visibility.Collapsed : Visibility.Visible;
-
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
-        throw new NotSupportedException();
-}
-
 public sealed class LogLevelToBrushConverter : IValueConverter
 {
     private static readonly Brush Info = Frozen("#1F2937");
