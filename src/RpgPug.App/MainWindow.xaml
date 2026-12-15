@@ -6,287 +6,481 @@
         xmlns:vm="clr-namespace:RpgPug.App.ViewModels"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
-        Title="RPG Maker → 3DS CIA Builder"
-        Width="1220" Height="990" MinWidth="1000" MinHeight="720"
+        Title="RpgPug: RPG Maker games to 3DS"
+        Width="1100" Height="760" MinWidth="960" MinHeight="620"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource WindowBrush}"
+        Foreground="{StaticResource TextBrush}"
         FontFamily="Segoe UI" FontSize="12.5"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
 
-    <Grid Margin="14">
+    <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />   <!-- game header -->
-            <RowDefinition Height="*" />      <!-- settings + previews -->
-            <RowDefinition Height="Auto" />   <!-- output / build bar -->
-            <RowDefinition Height="5" />      <!-- splitter -->
-            <RowDefinition Height="120" MinHeight="70" /> <!-- log -->
+            <RowDefinition Height="Auto" />   <!-- header: game -->
+            <RowDefinition Height="Auto" />   <!-- game notes -->
+            <RowDefinition Height="*" />      <!-- appearance + settings, or the drop zone -->
+            <RowDefinition Height="Auto" />   <!-- build bar -->
+            <RowDefinition Height="Auto" />   <!-- log drawer -->
         </Grid.RowDefinitions>
 
-        <!-- ═════════ Game header ═════════ -->
-        <Border Grid.Row="0" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}"
-                BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,10"
+        <!-- ═════════ Header: app mark + loaded game ═════════ -->
+        <Border Grid.Row="0" Background="{StaticResource HeaderBrush}" Padding="16,11"
                 IsEnabled="{Binding IsBuilding, Converter={StaticResource InverseBool}}">
-            <StackPanel>
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="Game folder" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
-                    <Button DockPanel.Dock="Right" Content="Reload" Command="{Binding ReloadGameCommand}" />
-                    <Button DockPanel.Dock="Right" Content="Browse…" Command="{Binding BrowseGameCommand}" />
-                    <TextBox Text="{Binding GameFolder, Mode=OneWay}" IsReadOnly="True" Background="#F8F9FB" />
-                </DockPanel>
-
-                <DockPanel Margin="0,8,0,0">
-                    <Border DockPanel.Dock="Left" CornerRadius="10" Padding="10,2" Margin="0,0,10,0" VerticalAlignment="Center">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Background" Value="#9CA3AF" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsGameSupported}" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource GoodBrush}" />
-                                    </DataTrigger>
-                                    <MultiDataTrigger>
-                                        <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding HasGame}" Value="True" />
-                                            <Condition Binding="{Binding IsGameSupported}" Value="False" />
-                                        </MultiDataTrigger.Conditions>
-                                        <Setter Property="Background" Value="{StaticResource BadBrush}" />
-                                    </MultiDataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <TextBlock Text="{Binding EngineText}" Foreground="White" FontWeight="SemiBold" />
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="30" Height="30" CornerRadius="7" Background="{StaticResource AccentBrush}">
+                        <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <TextBlock Text="{Binding SupportText}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                </DockPanel>
+                    <TextBlock Text="RpgPug" Foreground="White" FontSize="16" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <Border Width="1" Height="26" Background="#3A4152" Margin="16,0" />
+                </StackPanel>
 
-                <ItemsControl ItemsSource="{Binding GameNotes}" Margin="0,6,0,0">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding StringFormat=⚠ {0}}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,1" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding ReloadGameCommand}" ToolTip="Read the game folder again"
+                            Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="13" />
+                    </Button>
+                    <Button Style="{StaticResource HeaderButton}" Command="{Binding BrowseGameCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                            <TextBlock Text="Open game…" Margin="7,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding GameTitle}" Foreground="White" FontSize="14.5" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Text="No game loaded" Foreground="{StaticResource HeaderMutedBrush}" FontSize="14"
+                                   Visibility="{Binding HasGame, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <Border CornerRadius="9" Padding="8,1" Margin="10,0,0,0" VerticalAlignment="Center"
+                                Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="#7F1D1D" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsGameSupported}" Value="True">
+                                            <Setter Property="Background" Value="#14532D" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding EngineText}" Foreground="White" FontSize="11.5" FontWeight="SemiBold" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding SupportText}" Foreground="{StaticResource HeaderMutedBrush}" FontSize="11.5"
+                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding GameFolder}" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
-        <!-- ═════════ Settings (left) + previews (right) ═════════ -->
-        <Grid Grid.Row="1" IsEnabled="{Binding IsBuilding, Converter={StaticResource InverseBool}}">
+        <!-- ═════════ Game notes (warnings from detection) ═════════ -->
+        <Border Grid.Row="1" Background="{StaticResource WarnSoftBrush}" BorderBrush="#F3D9A6" BorderThickness="0,0,0,1"
+                Padding="16,6" Visibility="{Binding HasGameNotes, Converter={StaticResource BoolToVisibility}}">
+            <ItemsControl ItemsSource="{Binding GameNotes}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="0,1">
+                            <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                                       Foreground="{StaticResource WarnBrush}" Margin="0,2,8,0" />
+                            <TextBlock Text="{Binding}" Foreground="#7C3A06" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- ═════════ No game yet: one big drop target ═════════ -->
+        <Border Grid.Row="2" Margin="24" CornerRadius="12" Background="{StaticResource CardBrush}"
+                Visibility="{Binding HasGame, Converter={StaticResource InverseBoolToVisibility}}">
+            <Grid>
+                <Rectangle RadiusX="12" RadiusY="12" Stroke="#C3C8D2" StrokeThickness="2" StrokeDashArray="5 4" />
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440">
+                    <Border Width="64" Height="64" CornerRadius="32" Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="28" Foreground="{StaticResource AccentBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Drop an RPG Maker game folder here" FontSize="18" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Margin="0,16,0,6" />
+                    <TextBlock Text="RPG Maker 2000, 2003 and VX Ace games become a CIA you can install on any 3DS."
+                               Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Style="{StaticResource PrimaryButton}" Content="Choose a game folder…" HorizontalAlignment="Center"
+                            Margin="0,18,0,0" Command="{Binding BrowseGameCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ═════════ Game loaded: appearance (left) + settings tabs (right) ═════════ -->
+        <Grid Grid.Row="2" Margin="16,14,16,10"
+              Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}"
+              IsEnabled="{Binding IsBuilding, Converter={StaticResource InverseBool}}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="380" />
-                <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
-                <StackPanel>
+            <!-- ───── Appearance ───── -->
+            <Border Grid.Column="0" Style="{StaticResource Card}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,12">
+                    <StackPanel Width="414">
+                        <TextBlock Text="On the HOME Menu" Style="{StaticResource SectionTitle}" />
 
-                    <GroupBox Header="Home Menu text">
-                        <Grid>
+                        <!-- Top screen: the banner, at its real size on the 3DS -->
+                        <Border Background="#0B0D12" CornerRadius="8" Padding="7">
+                            <Grid Width="400" Height="240" ClipToBounds="True">
+                                <Grid.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#3B4357" Offset="0" />
+                                        <GradientStop Color="#1C202B" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Grid.Background>
+                                <Image Source="{Binding BannerPreview}" Width="256" Height="128"
+                                       RenderOptions.BitmapScalingMode="NearestNeighbor">
+                                    <Image.Effect>
+                                        <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.5" />
+                                    </Image.Effect>
+                                </Image>
+                                <TextBlock Text="{Binding BannerSourceLabel}" Foreground="#8F98AB" FontSize="10.5"
+                                           HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8,0,8,5"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="top screen · actual size" Foreground="#5E677B" FontSize="10"
+                                           HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,8,0" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Bottom screen: icon + the title bubble -->
+                        <Border Background="#E6E9EF" CornerRadius="8" Padding="10" Margin="0,8,0,0">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Background="White" CornerRadius="6" Padding="4" VerticalAlignment="Top"
+                                        ToolTip="{Binding IconSourceLabel}">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="6" ShadowDepth="1" Opacity="0.2" />
+                                    </Border.Effect>
+                                    <Image Source="{Binding IconPreview}" Width="48" Height="48"
+                                           RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                </Border>
+                                <Border Background="White" CornerRadius="6" Padding="10,6" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding LongTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Publisher}" Foreground="{StaticResource MutedTextBrush}" FontSize="11.5"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Banner, icon and sound controls -->
+                        <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="56" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition /><RowDefinition /><RowDefinition />
                             </Grid.RowDefinitions>
-                            <TextBlock Text="Short title" Style="{StaticResource FieldLabel}" />
-                            <TextBox Grid.Column="1" MaxLength="64" Text="{Binding ShortTitle, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Grid.Row="1" Text="Long title" Style="{StaticResource FieldLabel}" />
-                            <TextBox Grid.Row="1" Grid.Column="1" MaxLength="128" Text="{Binding LongTitle, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Grid.Row="2" Text="Publisher" Style="{StaticResource FieldLabel}" />
-                            <TextBox Grid.Row="2" Grid.Column="1" MaxLength="64" Text="{Binding Publisher, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock Text="Banner" Style="{StaticResource FieldLabel}" />
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding BannerCandidates}" SelectedItem="{Binding SelectedBannerCandidate}"
+                                      ToolTip="Title-screen pictures found in the game" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <ComboBox Width="78" Margin="6,3,0,3" ItemsSource="{Binding FitModes}" SelectedItem="{Binding BannerFit}"
+                                          ToolTip="How the picture fills 256 × 128" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE8E5;" Command="{Binding LoadBannerCommand}"
+                                        ToolTip="Use another picture…" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE72C;" Command="{Binding AutoBannerCommand}"
+                                        ToolTip="Pick automatically again" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE74E;" Command="{Binding ExportBannerCommand}"
+                                        ToolTip="Save the banner as a PNG…" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="1" Text="Icon" Style="{StaticResource FieldLabel}" />
+                            <DockPanel Grid.Row="1" Grid.Column="1"
+                                       ToolTip="Background colour. 3DS icons have no transparency, so see-through areas get this colour.">
+                                <TextBlock DockPanel.Dock="Left" Text="Background" Foreground="{StaticResource MutedTextBrush}"
+                                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <Border DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,6,0" CornerRadius="4"
+                                        BorderBrush="{StaticResource InputBorderBrush}" BorderThickness="1"
+                                        Background="{Binding IconBackgroundText, Converter={StaticResource HexToBrush}}" />
+                                <TextBox FontFamily="Consolas" Text="{Binding IconBackgroundText, UpdateSourceTrigger=PropertyChanged}" />
+                            </DockPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal">
+                                <ComboBox Width="78" Margin="6,3,0,3" ItemsSource="{Binding FitModes}" SelectedItem="{Binding IconFit}"
+                                          ToolTip="How the picture fills 48 × 48" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE8E5;" Command="{Binding LoadIconCommand}"
+                                        ToolTip="Use another picture, or a program's icon…" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE72C;" Command="{Binding AutoIconCommand}"
+                                        ToolTip="Pick automatically again" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE74E;" Command="{Binding ExportIconCommand}"
+                                        ToolTip="Save the icon as a PNG…" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="2" Text="Sound" Style="{StaticResource FieldLabel}" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding BannerAudioPath, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="WAV played when the game is selected on the HOME Menu (about 3 seconds)" />
+                            <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal">
+                                <TextBlock Text="{Binding AudioInfo}" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Center"
+                                           Width="78" Margin="6,0,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding AudioInfo}" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE8E5;" Command="{Binding BrowseAudioCommand}"
+                                        ToolTip="Choose a WAV…" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding ClearAudioCommand}"
+                                        ToolTip="No sound" />
+                            </StackPanel>
                         </Grid>
-                    </GroupBox>
 
-                    <GroupBox Header="Title ID">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition /><RowDefinition />
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="Unique ID" Style="{StaticResource FieldLabel}" />
-                                <TextBox Grid.Column="1" FontFamily="Consolas" Text="{Binding UniqueIdText, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Grid.Column="2" Content="From title" Command="{Binding IdFromTitleCommand}" />
-                                <Button Grid.Column="3" Content="Random" Command="{Binding RandomIdCommand}" />
-                                <TextBlock Grid.Row="1" Text="Product code" Style="{StaticResource FieldLabel}" />
-                                <TextBox Grid.Row="1" Grid.Column="1" FontFamily="Consolas" MaxLength="16"
-                                         Text="{Binding ProductCode, UpdateSourceTrigger=PropertyChanged}" />
-                            </Grid>
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Text="Each installed CIA needs its own unique ID (0x00300–0xF7FFF). Reusing an ID replaces that title on the 3DS." />
-                        </StackPanel>
-                    </GroupBox>
+                        <CheckBox IsChecked="{Binding PixelArtScaling}" Margin="0,8,0,0"
+                                  Content="Pixel-art scaling (keeps small sprites crisp)" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
 
-                    <GroupBox Header="Game data">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Bundle RTP" Style="{StaticResource FieldLabel}" />
-                                <TextBox Grid.Column="1" Text="{Binding RtpFolder, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseRtpCommand}" />
-                                <Button Grid.Column="3" Content="✕" ToolTip="Don't bundle an RTP" Command="{Binding ClearRtpCommand}" />
-                            </Grid>
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Text="Optional. Merges RTP assets the game doesn't override into the CIA so it runs without the RTP on the SD card." />
-                            <CheckBox Content="Leave out Windows files (.exe, .dll); EasyRPG doesn't use them"
-                                      IsChecked="{Binding ExcludeWindowsBinaries}" Margin="0,8,0,0" />
-                        </StackPanel>
-                    </GroupBox>
+            <!-- ───── Settings ───── -->
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <TabControl>
 
-                    <GroupBox Header="Target 3DS models">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Memory" Style="{StaticResource FieldLabel}" />
-                                <ComboBox Grid.Column="1" ItemsSource="{Binding TargetPresets}" SelectedItem="{Binding SelectedPreset}" />
-                            </Grid>
-                            <TextBlock Style="{StaticResource Hint}" Text="{Binding SelectedPreset.Description}" />
+                    <!-- Details -->
+                    <TabItem Header="Details">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,14">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition /><RowDefinition /><RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Short title" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Grid.Column="1" MaxLength="64" Text="{Binding ShortTitle, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Shown under the icon. Also the CIA's file name." />
+                                    <TextBlock Grid.Row="1" Text="Long title" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" MaxLength="128" Text="{Binding LongTitle, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Grid.Row="2" Text="Publisher" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" MaxLength="64" Text="{Binding Publisher, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
 
-                            <Grid Margin="0,6,0,0" Visibility="{Binding IsCustomPreset, Converter={StaticResource BoolToVisibility}}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="110" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="110" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Original 3DS" Style="{StaticResource FieldLabel}" />
-                                <ComboBox Grid.Column="1" ItemsSource="{Binding SystemModes}" SelectedItem="{Binding SystemMode}" />
-                                <TextBlock Grid.Column="2" Text="New 3DS" Style="{StaticResource FieldLabel}" Margin="16,0,10,0" />
-                                <ComboBox Grid.Column="3" ItemsSource="{Binding SystemModesExt}" SelectedItem="{Binding SystemModeExt}" />
-                            </Grid>
+                                <Border Style="{StaticResource Divider}" />
 
-                            <!-- Per-generation assessment -->
-                            <Border Background="#F6F7F9" CornerRadius="5" Padding="10,8" Margin="0,10,0,0">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Left" Width="190" FontWeight="SemiBold"
-                                                   Text="3DS · 3DS XL · 2DS" />
-                                        <TextBlock Text="{Binding OldModelStatus}" TextWrapping="Wrap">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition /><RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Title ID" Style="{StaticResource FieldLabel}" Margin="0" />
+                                        <TextBlock Style="{StaticResource InfoDot}"
+                                                   ToolTip="Each installed CIA needs its own ID (0x00300–0xF7FFF). Reusing an ID replaces that game on the 3DS. The ID also names the save folder, so keep it when you rebuild a game." />
+                                    </StackPanel>
+                                    <TextBox Grid.Column="1" FontFamily="Consolas" Text="{Binding UniqueIdText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <Button Content="From title" Command="{Binding IdFromTitleCommand}" />
+                                        <Button Content="Random" Command="{Binding RandomIdCommand}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="1" Text="Product code" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" FontFamily="Consolas" MaxLength="16"
+                                             Text="{Binding ProductCode, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+
+                                <Border Style="{StaticResource Divider}" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Memory" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding TargetPresets}" SelectedItem="{Binding SelectedPreset}" />
+                                </Grid>
+                                <TextBlock Style="{StaticResource Hint}" Margin="104,2,0,0" Text="{Binding SelectedPreset.Description}" />
+
+                                <Grid Margin="0,6,0,0" Visibility="{Binding IsCustomPreset, Converter={StaticResource BoolToVisibility}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Original 3DS" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding SystemModes}" SelectedItem="{Binding SystemMode}" />
+                                    <TextBlock Grid.Column="2" Text="New 3DS" Style="{StaticResource FieldLabel}" Margin="14,0,10,0" />
+                                    <ComboBox Grid.Column="3" ItemsSource="{Binding SystemModesExt}" SelectedItem="{Binding SystemModeExt}" />
+                                </Grid>
+
+                                <!-- How it should run on each generation -->
+                                <Border Background="{StaticResource SoftBrush}" CornerRadius="6" Padding="12,10" Margin="0,10,0,0">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Width="92" FontWeight="SemiBold" Text="3DS · 2DS"
+                                                       ToolTip="3DS, 3DS XL and 2DS: the same hardware" />
+                                            <TextBlock Text="{Binding OldModelStatus}" TextWrapping="Wrap">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding OldModelConcern}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding OldModelDetails}" Style="{StaticResource Hint}" Margin="92,3,0,0"
+                                                   Visibility="{Binding OldModelDetails, Converter={StaticResource NotEmptyToVisibility}}" />
+                                        <DockPanel Margin="0,6,0,0">
+                                            <TextBlock DockPanel.Dock="Left" Width="92" FontWeight="SemiBold" Text="New 3DS"
+                                                       ToolTip="New 3DS, New 3DS XL and New 2DS XL" />
+                                            <TextBlock Foreground="{StaticResource GoodBrush}" TextWrapping="Wrap"
+                                                       Text="Full speed: 804 MHz CPU and L2 cache are switched on." />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                                           Text="One CIA works on every model; the XL versions only have bigger screens." />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- Saves -->
+                    <TabItem Header="Saves">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,14">
+                            <StackPanel>
+                                <Border Background="{StaticResource SoftBrush}" CornerRadius="6" Padding="12,9">
+                                    <StackPanel>
+                                        <TextBlock Text="This game saves to" Foreground="{StaticResource MutedTextBrush}" FontSize="11.5" />
+                                        <TextBlock Text="{Binding SaveLocationText}" FontFamily="Consolas" FontSize="13" Margin="0,2,0,0"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding SaveLocationWarning}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"
+                                                   Margin="0,4,0,0"
+                                                   Visibility="{Binding SaveLocationWarning, Converter={StaticResource NotEmptyToVisibility}}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Save folder" Style="{StaticResource FieldLabel}" Margin="0" />
+                                        <TextBlock Style="{StaticResource InfoDot}"
+                                                   ToolTip="Every converted game saves in its own title-ID folder under here, whatever engine it uses. Changing the title ID changes the folder." />
+                                    </StackPanel>
+                                    <TextBox Grid.Column="1" FontFamily="Consolas" Text="{Binding SaveRoot, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button Grid.Column="2" Content="Default" Command="{Binding ResetSaveRootCommand}" />
+                                </Grid>
+
+                                <Border Style="{StaticResource Divider}" />
+
+                                <TextBlock Text="Bring your PC saves along" Style="{StaticResource SectionTitle}" />
+                                <CheckBox Content="{Binding PcSavesText}" IsChecked="{Binding ExportPcSaves}">
+                                    <CheckBox.Style>
+                                        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PcSaveCount}" Value="0">
+                                                    <Setter Property="IsEnabled" Value="False" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </CheckBox.Style>
+                                </CheckBox>
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="SD card" Style="{StaticResource FieldLabel}" Margin="0" />
+                                        <TextBlock Style="{StaticResource InfoDot}"
+                                                   ToolTip="Optional: your SD card's drive. If empty, saves go to an &quot;SD card&quot; folder next to the CIA; copy its contents onto the card. Saves already on the card are never overwritten." />
+                                    </StackPanel>
+                                    <TextBox Grid.Column="1" Text="{Binding SdCardPath, UpdateSourceTrigger=PropertyChanged}" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <Button Style="{StaticResource IconButton}" Content="&#xE838;" Command="{Binding BrowseSdCardCommand}"
+                                                ToolTip="Choose the SD card…" />
+                                        <Button Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding ClearSdCardCommand}"
+                                                ToolTip="Put saves in an 'SD card' folder next to the CIA instead" />
+                                    </StackPanel>
+                                </Grid>
+                                <Button Content="Copy saves now" HorizontalAlignment="Left" Margin="104,8,0,0"
+                                        Command="{Binding CopySavesNowCommand}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- Advanced -->
+                    <TabItem Header="Advanced">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,14">
+                            <StackPanel>
+                                <TextBlock Text="Game data" Style="{StaticResource SectionTitle}" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Bundle RTP" Style="{StaticResource FieldLabel}" Margin="0" />
+                                        <TextBlock Style="{StaticResource InfoDot}"
+                                                   ToolTip="Optional. Merges RTP files the game doesn't override into the CIA, so it runs without the RTP on the SD card." />
+                                    </StackPanel>
+                                    <TextBox Grid.Column="1" Text="{Binding RtpFolder, UpdateSourceTrigger=PropertyChanged}" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <Button Style="{StaticResource IconButton}" Content="&#xE838;" Command="{Binding BrowseRtpCommand}"
+                                                ToolTip="Choose the RTP folder…" />
+                                        <Button Style="{StaticResource IconButton}" Content="&#xE711;" Command="{Binding ClearRtpCommand}"
+                                                ToolTip="Don't bundle an RTP" />
+                                    </StackPanel>
+                                </Grid>
+                                <CheckBox Content="Leave out Windows files (.exe, .dll); the 3DS doesn't use them"
+                                          IsChecked="{Binding ExcludeWindowsBinaries}" Margin="104,6,0,0" />
+
+                                <Border Style="{StaticResource Divider}" />
+
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="Open tools folder" Margin="0" Command="{Binding OpenToolsFolderCommand}" />
+                                    <TextBlock Text="Tools" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                                    <Border CornerRadius="8" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{StaticResource BadSoftBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ToolsReady}" Value="True">
+                                                        <Setter Property="Background" Value="{StaticResource GoodSoftBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding ToolsHeader}" FontSize="11" FontWeight="SemiBold">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
+                                                    <Setter Property="Foreground" Value="{StaticResource BadBrush}" />
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding OldModelConcern}" Value="True">
-                                                            <Setter Property="Foreground" Value="#B45309" />
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding HasGame}" Value="False">
-                                                            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+                                                        <DataTrigger Binding="{Binding ToolsReady}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                    </DockPanel>
-                                    <TextBlock Text="{Binding OldModelDetails}" Style="{StaticResource Hint}" Margin="0,4,0,0"
-                                               Visibility="{Binding OldModelDetails, Converter={StaticResource NotEmptyToVisibility}}" />
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBlock DockPanel.Dock="Left" Width="190" FontWeight="SemiBold"
-                                                   Text="New 3DS · New 3DS XL · New 2DS XL" TextWrapping="Wrap" />
-                                        <TextBlock Foreground="{StaticResource GoodBrush}" TextWrapping="Wrap"
-                                                   Text="Full speed: 804 MHz CPU boost and L2 cache are switched on." />
-                                    </DockPanel>
-                                </StackPanel>
-                            </Border>
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                                       Text="One CIA works on every model. The XL versions are the same hardware with bigger screens, so they need nothing different." />
-                        </StackPanel>
-                    </GroupBox>
-
-                    <GroupBox Header="Saves">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Save folder" Style="{StaticResource FieldLabel}" />
-                                <TextBox Grid.Column="1" FontFamily="Consolas" Text="{Binding SaveRoot, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Grid.Column="2" Content="Default" Command="{Binding ResetSaveRootCommand}" />
-                            </Grid>
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Text="Every converted game saves in its own title-ID folder under here, whatever engine it uses." />
-
-                            <Border Background="#F6F7F9" CornerRadius="5" Padding="10,6" Margin="0,8,0,0">
-                                <StackPanel>
-                                    <TextBlock>
-                                        <Run Text="This game's saves:" FontWeight="SemiBold" />
-                                        <Run Text="{Binding SaveLocationText, Mode=OneWay}" FontFamily="Consolas" />
-                                    </TextBlock>
-                                    <TextBlock Text="{Binding SaveLocationWarning}" Foreground="#B45309" TextWrapping="Wrap" Margin="0,4,0,0"
-                                               Visibility="{Binding SaveLocationWarning, Converter={StaticResource NotEmptyToVisibility}}" />
-                                    <TextBlock Style="{StaticResource Hint}"
-                                               Text="Changing the unique ID changes this folder, so keep the ID the same when you rebuild a game." />
-                                </StackPanel>
-                            </Border>
-
-                            <CheckBox Content="{Binding PcSavesText}" IsChecked="{Binding ExportPcSaves}" Margin="0,10,0,4">
-                                <CheckBox.Style>
-                                    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding PcSaveCount}" Value="0">
-                                                <Setter Property="IsEnabled" Value="False" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </CheckBox.Style>
-                            </CheckBox>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="SD card" Style="{StaticResource FieldLabel}" />
-                                <TextBox Grid.Column="1" Text="{Binding SdCardPath, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Grid.Column="2" Content="Browse…" Command="{Binding BrowseSdCardCommand}" />
-                                <Button Grid.Column="3" Content="✕" ToolTip="Put saves in an 'SD card' folder next to the CIA instead"
-                                        Command="{Binding ClearSdCardCommand}" />
-                            </Grid>
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Text="Optional: your SD card's drive. If empty, saves go to an &quot;SD card&quot; folder next to the CIA; copy its contents onto the card. Saves already on the card are never overwritten." />
-                            <Button Content="Copy saves now" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                    Command="{Binding CopySavesNowCommand}" />
-                        </StackPanel>
-                    </GroupBox>
-
-                    <Expander Margin="0,0,0,10" IsExpanded="{Binding ToolsReady, Mode=OneTime, Converter={StaticResource InverseBool}}">
-                        <Expander.Header>
-                            <TextBlock FontWeight="SemiBold" Text="{Binding ToolsHeader}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{StaticResource BadBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding ToolsReady}" Value="True">
-                                                <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </Expander.Header>
-                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}"
-                                BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,6,0,0">
-                            <StackPanel>
+                                    </Border>
+                                </DockPanel>
                                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,6"
                                            Text="Everything ships in the tools folder. Leave a path empty to use the bundled tool." />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="104" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
@@ -295,163 +489,109 @@
                                     </Grid.RowDefinitions>
                                     <TextBlock Text="makerom" Style="{StaticResource FieldLabel}" />
                                     <TextBox Grid.Column="1" Text="{Binding MakeRomPath}" />
-                                    <Button Grid.Column="2" Content="…" Command="{Binding BrowseMakeRomCommand}" />
+                                    <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE8E5;"
+                                            Command="{Binding BrowseMakeRomCommand}" ToolTip="Locate makerom.exe…" />
                                     <TextBlock Grid.Row="1" Text="bannertool" Style="{StaticResource FieldLabel}" />
                                     <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding BannerToolPath}" />
-                                    <Button Grid.Row="1" Grid.Column="2" Content="…" Command="{Binding BrowseBannerToolCommand}" />
+                                    <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE8E5;"
+                                            Command="{Binding BrowseBannerToolCommand}" ToolTip="Locate bannertool.exe…" />
                                     <TextBlock Grid.Row="2" Text="EasyRPG .elf" Style="{StaticResource FieldLabel}" />
                                     <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding RuntimeElfPath}" />
-                                    <Button Grid.Row="2" Grid.Column="2" Content="…" Command="{Binding BrowseElfCommand}" />
+                                    <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE8E5;"
+                                            Command="{Binding BrowseElfCommand}" ToolTip="Locate the EasyRPG Player .elf…" />
                                     <TextBlock Grid.Row="3" Text="VX Ace .elf" Style="{StaticResource FieldLabel}" />
                                     <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding VxAceElfPath}" />
-                                    <Button Grid.Row="3" Grid.Column="2" Content="…" Command="{Binding BrowseVxAceElfCommand}" />
+                                    <Button Grid.Row="3" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE8E5;"
+                                            Command="{Binding BrowseVxAceElfCommand}" ToolTip="Locate the VxAce3DS .elf…" />
                                 </Grid>
-                                <TextBlock Text="{Binding ToolStatus}" FontFamily="Consolas" FontSize="11.5" Margin="0,8,0,0"
-                                           TextWrapping="Wrap" Foreground="#374151" />
-                                <Button Content="Open tools folder" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                        Command="{Binding OpenToolsFolderCommand}" />
+                                <TextBlock Text="{Binding ToolStatus}" FontFamily="Consolas" FontSize="11" Margin="0,8,0,0"
+                                           TextWrapping="Wrap" Foreground="{StaticResource LabelBrush}" />
                             </StackPanel>
-                        </Border>
-                    </Expander>
-
-                </StackPanel>
-            </ScrollViewer>
-
-            <!-- Previews -->
-            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-                <StackPanel Width="560">
-
-                    <GroupBox Header="Icon (48 × 48)">
-                        <DockPanel>
-                            <Border DockPanel.Dock="Left" Background="{StaticResource PreviewBackBrush}" CornerRadius="6"
-                                    Padding="12" VerticalAlignment="Top">
-                                <Image Source="{Binding IconPreview}" Width="96" Height="96"
-                                       RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                            </Border>
-                            <StackPanel Margin="14,0,0,0">
-                                <TextBlock Text="{Binding IconSourceLabel}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                                <WrapPanel>
-                                    <Button Content="Auto-detect" Margin="0,2,6,2" Command="{Binding AutoIconCommand}" />
-                                    <Button Content="Load image / exe…" Margin="0,2,6,2" Command="{Binding LoadIconCommand}" />
-                                    <Button Content="Export PNG…" Margin="0,2,6,2" Command="{Binding ExportIconCommand}" />
-                                </WrapPanel>
-                                <Grid Margin="0,6,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="80" />
-                                        <ColumnDefinition Width="110" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="90" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Scaling" Style="{StaticResource FieldLabel}" />
-                                    <ComboBox Grid.Column="1" ItemsSource="{Binding FitModes}" SelectedItem="{Binding IconFit}" />
-                                    <TextBlock Grid.Column="2" Text="Background" Style="{StaticResource FieldLabel}" Margin="14,0,8,0" />
-                                    <TextBox Grid.Column="3" FontFamily="Consolas"
-                                             Text="{Binding IconBackgroundText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <Border Grid.Column="4" Width="20" Height="20" Margin="6,0,0,0" CornerRadius="3"
-                                            BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
-                                            Background="{Binding IconBackgroundText, Converter={StaticResource HexToBrush}}" />
-                                </Grid>
-                                <TextBlock Style="{StaticResource Hint}"
-                                           Text="Shown at 2×. 3DS icons have no transparency, so see-through areas get the background colour." />
-                            </StackPanel>
-                        </DockPanel>
-                    </GroupBox>
-
-                    <GroupBox Header="Banner (256 × 128)">
-                        <StackPanel>
-                            <Border Background="{StaticResource PreviewBackBrush}" CornerRadius="6" Padding="12" HorizontalAlignment="Left">
-                                <Image Source="{Binding BannerPreview}" Width="512" Height="256"
-                                       RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                            </Border>
-                            <TextBlock Text="{Binding BannerSourceLabel}" TextWrapping="Wrap" Margin="0,8,0,4" />
-                            <WrapPanel>
-                                <Button Content="Auto-detect" Margin="0,2,6,2" Command="{Binding AutoBannerCommand}" />
-                                <Button Content="Load image…" Margin="0,2,6,2" Command="{Binding LoadBannerCommand}" />
-                                <Button Content="Export PNG…" Margin="0,2,6,2" Command="{Binding ExportBannerCommand}" />
-                            </WrapPanel>
-                            <Grid Margin="0,6,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="110" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition /><RowDefinition />
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="Title image" Style="{StaticResource FieldLabel}" />
-                                <ComboBox Grid.Column="1" ItemsSource="{Binding BannerCandidates}"
-                                          SelectedItem="{Binding SelectedBannerCandidate}" />
-                                <TextBlock Grid.Column="2" Text="Scaling" Style="{StaticResource FieldLabel}" Margin="14,0,8,0" />
-                                <ComboBox Grid.Column="3" ItemsSource="{Binding FitModes}" SelectedItem="{Binding BannerFit}" />
-
-                                <TextBlock Grid.Row="1" Text="Sound" Style="{StaticResource FieldLabel}" />
-                                <DockPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
-                                    <Button DockPanel.Dock="Right" Content="✕" ToolTip="No sound" Command="{Binding ClearAudioCommand}" />
-                                    <Button DockPanel.Dock="Right" Content="Browse…" Command="{Binding BrowseAudioCommand}" />
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding AudioInfo}" VerticalAlignment="Center"
-                                               Foreground="{StaticResource MutedTextBrush}" Margin="8,0,0,0" />
-                                    <TextBox Text="{Binding BannerAudioPath, UpdateSourceTrigger=PropertyChanged}" />
-                                </DockPanel>
-                            </Grid>
-                        </StackPanel>
-                    </GroupBox>
-
-                    <CheckBox IsChecked="{Binding PixelArtScaling}" Margin="2,0,0,0"
-                              Content="Pixel-art scaling (keeps small sprites and 2000/2003 graphics crisp)" />
-                </StackPanel>
-            </ScrollViewer>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Border>
         </Grid>
 
-        <!-- ═════════ Output / build bar ═════════ -->
-        <Border Grid.Row="2" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}"
-                BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,8">
+        <!-- ═════════ Build bar ═════════ -->
+        <Border Grid.Row="3" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,1,0,0"
+                Visibility="{Binding HasGame, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="Output folder" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
-                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Build CIA"
-                            Command="{Binding BuildCommand}" />
-                    <Button DockPanel.Dock="Right" Content="Cancel" Command="{Binding CancelBuildCommand}"
-                            Visibility="{Binding IsBuilding, Converter={StaticResource BoolToVisibility}}" />
-                    <Button DockPanel.Dock="Right" Content="Show CIA" Command="{Binding RevealOutputCommand}"
-                            ToolTip="Show the last built CIA in Explorer" />
-                    <Button DockPanel.Dock="Right" Content="Open folder" Command="{Binding OpenOutputFolderCommand}" />
-                    <Button DockPanel.Dock="Right" Content="Default" Command="{Binding ResetOutputFolderCommand}"
-                            ToolTip="Use the outputs folder next to RpgPug"
-                            IsEnabled="{Binding IsBuilding, Converter={StaticResource InverseBool}}" />
-                    <Button DockPanel.Dock="Right" Content="Browse…" Command="{Binding BrowseOutputCommand}"
-                            IsEnabled="{Binding IsBuilding, Converter={StaticResource InverseBool}}" />
-                    <TextBox Text="{Binding OutputFolder, UpdateSourceTrigger=LostFocus}"
-                             ToolTip="Every CIA is built here. Pick your SD card (e.g. E:\cias) to skip copying."
-                             IsEnabled="{Binding IsBuilding, Converter={StaticResource InverseBool}}" />
-                </DockPanel>
-                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource MutedTextBrush}" TextTrimming="CharacterEllipsis"
-                           Visibility="{Binding OutputPath, Converter={StaticResource NotEmptyToVisibility}}">
-                    <Run Text="Builds" /> <Run Text="{Binding OutputPath, Mode=OneWay}" />
-                </TextBlock>
-
-                <ProgressBar IsIndeterminate="True" Height="4" Margin="0,8,0,0"
+                <ProgressBar IsIndeterminate="True" Height="3" BorderThickness="0" Background="Transparent"
+                             Foreground="{StaticResource AccentBrush}"
                              Visibility="{Binding IsBuilding, Converter={StaticResource BoolToVisibility}}" />
+                <DockPanel Margin="16,10,16,10">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ToggleButton Style="{StaticResource FlatToggle}" IsChecked="{Binding ShowLog}" ToolTip="Show or hide the build log">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9F9;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                                <TextBlock Text="Log" Margin="6,0,0,0" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <Button Content="Show CIA" Command="{Binding RevealOutputCommand}" ToolTip="Show the last built CIA in Explorer"
+                                Visibility="{Binding LastBuiltCia, Converter={StaticResource NotEmptyToVisibility}}" />
+                        <Button Content="Cancel" Command="{Binding CancelBuildCommand}"
+                                Visibility="{Binding IsBuilding, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding BuildCommand}" Margin="10,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                                <TextBlock Text="Build CIA" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
 
-                <TextBlock Text="{Binding ValidationSummary}" Foreground="{StaticResource BadBrush}" TextWrapping="Wrap"
-                           Margin="0,8,0,0" Visibility="{Binding ValidationSummary, Converter={StaticResource NotEmptyToVisibility}}" />
-                <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource MutedTextBrush}" Margin="0,6,0,0" />
+                    <StackPanel VerticalAlignment="Center" IsEnabled="{Binding IsBuilding, Converter={StaticResource InverseBool}}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="Save to" Style="{StaticResource FieldLabel}" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource IconButton}" Content="&#xE838;" Command="{Binding BrowseOutputCommand}"
+                                        ToolTip="Choose where CIAs go (your SD card works too)…" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE8DA;" Command="{Binding OpenOutputFolderCommand}"
+                                        ToolTip="Open this folder" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE777;" Command="{Binding ResetOutputFolderCommand}"
+                                        ToolTip="Use the outputs folder next to RpgPug" />
+                            </StackPanel>
+                            <TextBox Text="{Binding OutputFolder, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="Every CIA is built here. Pick your SD card (e.g. E:\cias) to skip copying." />
+                        </DockPanel>
+
+                        <!-- Problems block the build; otherwise show what will be written, then the status -->
+                        <ItemsControl ItemsSource="{Binding Problems}" Margin="0,4,0,0"
+                                      Visibility="{Binding ValidationSummary, Converter={StaticResource NotEmptyToVisibility}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,1">
+                                        <TextBlock DockPanel.Dock="Left" Text="&#xE783;" FontFamily="{StaticResource IconFont}"
+                                                   Foreground="{StaticResource BadBrush}" Margin="0,2,7,0" />
+                                        <TextBlock Text="{Binding}" Foreground="{StaticResource BadBrush}" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Margin="0,4,0,0" Foreground="{StaticResource MutedTextBrush}" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding ValidationSummary, Converter={StaticResource EmptyToVisibility}}">
+                            <Run Text="{Binding StatusText, Mode=OneWay}" Foreground="{StaticResource TextBrush}" />
+                            <Run Text="  ·  " />
+                            <Run Text="{Binding OutputPath, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+                </DockPanel>
             </StackPanel>
         </Border>
 
-        <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows" />
-
-        <!-- ═════════ Log ═════════ -->
-        <Border Grid.Row="4" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}"
-                BorderThickness="1" CornerRadius="6">
+        <!-- ═════════ Log drawer ═════════ -->
+        <Border Grid.Row="4" Height="190" Background="#FBFBFC" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,1,0,0"
+                Visibility="{Binding ShowLog, Converter={StaticResource BoolToVisibility}}">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Top" Margin="10,6,6,0">
-                    <Button DockPanel.Dock="Right" Content="Clear" Padding="8,1" Command="{Binding ClearLogCommand}" />
-                    <TextBlock Text="Log" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <DockPanel DockPanel.Dock="Top" Margin="16,6,10,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;"
+                            Command="{Binding HideLogCommand}" ToolTip="Hide the log" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE74D;"
+                            Command="{Binding ClearLogCommand}" ToolTip="Clear the log" />
+                    <TextBlock Text="Build log" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
                 </DockPanel>
-                <ListBox x:Name="LogList" ItemsSource="{Binding LogEntries}" BorderThickness="0" Margin="4"
-                         FontFamily="Consolas" FontSize="11.5"
+                <ListBox x:Name="LogList" ItemsSource="{Binding LogEntries}" BorderThickness="0" Margin="10,2,10,6"
+                         Background="Transparent" FontFamily="Consolas" FontSize="11.5"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          VirtualizingPanel.IsVirtualizing="True">
                     <ListBox.ItemTemplate>

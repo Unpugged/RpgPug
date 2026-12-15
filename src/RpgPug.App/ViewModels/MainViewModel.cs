@@ -30,6 +30,7 @@ public sealed class MainViewModel : ObservableObject
         nameof(LastBuiltCia), nameof(IconSourceLabel), nameof(BannerSourceLabel),
         nameof(OldModelStatus), nameof(OldModelDetails), nameof(OldModelConcern), nameof(IsCustomPreset),
         nameof(SaveLocationText), nameof(SaveLocationWarning), nameof(PcSavesText),
+        nameof(Problems), nameof(ShowLog), nameof(HasGameNotes), nameof(GameTitle),
     ];
 
     private readonly IDialogService _dialogs;
@@ -90,6 +91,7 @@ public sealed class MainViewModel : ObservableObject
         CancelBuildCommand = new RelayCommand(() => _buildCts?.Cancel(), () => IsBuilding);
         RevealOutputCommand = new RelayCommand(() => _dialogs.RevealInExplorer(LastBuiltCia!), () => LastBuiltCia is not null);
         ClearLogCommand = new RelayCommand(LogEntries.Clear);
+        HideLogCommand = new RelayCommand(() => ShowLog = false);
 
         RefreshToolStatus();
         UpdateIconPreview();
@@ -131,6 +133,7 @@ public sealed class MainViewModel : ObservableObject
     public ICommand CancelBuildCommand { get; }
     public ICommand RevealOutputCommand { get; }
     public ICommand ClearLogCommand { get; }
+    public ICommand HideLogCommand { get; }
 
     // ---- Game -----------------------------------------------------------------------------
 
@@ -145,6 +148,7 @@ public sealed class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(EngineText));
             OnPropertyChanged(nameof(IsGameSupported));
             OnPropertyChanged(nameof(SupportText));
+            OnPropertyChanged(nameof(GameTitle));
         }
     }
 
@@ -155,10 +159,15 @@ public sealed class MainViewModel : ObservableObject
     public string EngineText => Game?.Engine.DisplayName() ?? "No game loaded";
     public bool IsGameSupported => Game?.Engine.IsSupported() == true;
     public string SupportText => Game is null
-        ? "Drop a game folder anywhere on this window, or click Browse."
+        ? "Drop a game folder anywhere on this window, or click Open game."
         : Game.Engine.SupportSummary();
 
+    public string GameTitle => Game?.Title ?? "";
+
+    /// <summary>Detection notes, minus any that only repeat <see cref="SupportText"/> (already shown under the title).</summary>
     public ObservableCollection<string> GameNotes { get; } = [];
+
+    public bool HasGameNotes => GameNotes.Count > 0;
 
     // ---- Home Menu text / IDs -------------------------------------------------------------
 
@@ -306,8 +315,12 @@ public sealed class MainViewModel : ObservableObject
         var report = game.Performance;
         if (report is null)
         {
-            OldModelConcern = false;
-            OldModelStatus = "Not checked (this engine can't be converted).";
+            // Only 2000/2003 games are analysed. VX Ace games run on VxAce3DS, which needs the New 3DS's speed.
+            bool vxAce = game.Engine == EngineKind.VxAce;
+            OldModelConcern = vxAce;
+            OldModelStatus = vxAce
+                ? "Likely too slow: VX Ace games need a New 3DS."
+                : "Not checked (this engine can't be converted).";
             OldModelDetails = "";
             return;
         }
@@ -520,6 +533,14 @@ public sealed class MainViewModel : ObservableObject
 
     public bool CanBuild => !IsBuilding && ValidationSummary.Length == 0;
 
+    private IReadOnlyList<string> _problems = [];
+    /// <summary>What stops the build, one line each (the same as <see cref="ValidationSummary"/>).</summary>
+    public IReadOnlyList<string> Problems { get => _problems; private set => SetProperty(ref _problems, value); }
+
+    private bool _showLog;
+    /// <summary>Whether the log drawer is open. Opens by itself when a build starts or something goes wrong.</summary>
+    public bool ShowLog { get => _showLog; set => SetProperty(ref _showLog, value); }
+
     private string _statusText = "Ready";
     public string StatusText { get => _statusText; private set => SetProperty(ref _statusText, value); }
 
@@ -560,7 +581,8 @@ public sealed class MainViewModel : ObservableObject
         Game = game;
         GameFolder = game.RootPath;
         GameNotes.Clear();
-        foreach (var note in game.Notes) GameNotes.Add(note);
+        foreach (var note in game.Notes.Where(n => n != SupportText)) GameNotes.Add(note);
+        OnPropertyChanged(nameof(HasGameNotes));
 
         ShortTitle = defaults.ShortTitle;
         LongTitle = defaults.LongTitle;
@@ -822,7 +844,9 @@ public sealed class MainViewModel : ObservableObject
         if (project is not null) problems.AddRange(project.Validate().Where(p => !problems.Contains(p)));
         problems.AddRange(_resolvedTools.MissingToolErrors(Game?.Engine));
 
-        ValidationSummary = string.Join(Environment.NewLine, problems.Distinct().Select(p => "• " + p));
+        var distinct = problems.Distinct().ToList();
+        if (!distinct.SequenceEqual(Problems)) Problems = distinct;
+        ValidationSummary = string.Join(Environment.NewLine, distinct.Select(p => "• " + p));
         OnPropertyChanged(nameof(CanBuild));
     }
 
@@ -833,6 +857,7 @@ public sealed class MainViewModel : ObservableObject
         if (project is null || errors.Count > 0) return;
 
         IsBuilding = true;
+        ShowLog = true;
         StatusText = "Building…";
         _buildCts = new CancellationTokenSource();
         AddLog(BuildLogLevel.Info, "──────── Build started ────────");
@@ -869,7 +894,11 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    private void AddLog(BuildLog entry) => LogEntries.Add(entry);
+    private void AddLog(BuildLog entry)
+    {
+        LogEntries.Add(entry);
+        if (entry.Level == BuildLogLevel.Error) ShowLog = true;
+    }
 
     private void AddLog(BuildLogLevel level, string message) => AddLog(new BuildLog(level, message));
 
