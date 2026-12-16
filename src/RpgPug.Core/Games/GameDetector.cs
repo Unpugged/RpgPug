@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using RpgPug.Core.Archives;
 using RpgPug.Core.Text;
 
 namespace RpgPug.Core.Games;
@@ -105,9 +108,38 @@ public static class GameDetector
         };
 
         if (FileExists(root, archiveName))
-            notes.Add($"Game data is packed in {archiveName}; it would need extracting before conversion.");
+        {
+            if (kind != EngineKind.VxAce)
+                notes.Add($"Game data is packed in {archiveName}; it would need extracting before conversion.");
+            else if (titleImages.Count == 0)
+                titleImages = TitleImagesInArchive(Path.Combine(root, archiveName), notes);
+        }
 
         return new GameInfo(root, kind, title, FindExecutable(root), null, titleImages, notes);
+    }
+
+    /// <summary>Copies the title screens out of a packed VX Ace game to a temp folder, so the banner can use them.</summary>
+    private static List<string> TitleImagesInArchive(string archivePath, List<string> notes)
+    {
+        try
+        {
+            string id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                $"{archivePath}|{File.GetLastWriteTimeUtc(archivePath).Ticks}")))[..16];
+            string dir = Path.Combine(Path.GetTempPath(), "RpgPug", "titles", id);
+            Directory.CreateDirectory(dir);
+            using var archive = Rgss3aArchive.Open(archivePath);
+            foreach (var entry in archive.Entries.Where(e => e.Name.StartsWith("Graphics/Titles1/", StringComparison.OrdinalIgnoreCase)))
+            {
+                string file = Path.Combine(dir, Path.GetFileName(entry.Name));
+                if (!File.Exists(file)) File.WriteAllBytes(file, archive.Read(entry));
+            }
+            return ImagesIn(dir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            notes.Add($"Couldn't read {Path.GetFileName(archivePath)}: {ex.Message}");
+            return [];
+        }
     }
 
     // ---- RPG Maker MV / MZ ------------------------------------------------------------------

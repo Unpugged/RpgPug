@@ -1,3 +1,5 @@
+using RpgPug.Core.Archives;
+
 namespace RpgPug.Core.Build;
 
 public sealed record RomFsStats(int GameFiles, int RtpFiles, long TotalBytes);
@@ -7,13 +9,13 @@ public static class RomFsStager
 {
     // EasyRPG never runs the Windows binaries; leaving them out saves space.
     private static readonly HashSet<string> WindowsBinaryExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".exe", ".dll", ".lnk", ".url", ".pdb" };
+        new(StringComparer.OrdinalIgnoreCase) { ".exe", ".dll", ".lnk", ".url", ".pdb", ".bat", ".cmd" };
 
     private static readonly HashSet<string> JunkFiles =
         new(StringComparer.OrdinalIgnoreCase) { "Thumbs.db", "desktop.ini", ".DS_Store" };
 
     public static RomFsStats Stage(string gameRoot, string destination, bool excludeWindowsBinaries, string? rtpPath,
-        Action<string> log, CancellationToken ct, bool lowercaseNames = false)
+        Action<string> log, CancellationToken ct, bool lowercaseNames = false, string? archiveName = null)
     {
         Directory.CreateDirectory(destination);
         int gameFiles = 0, rtpFiles = 0, saveFiles = 0;
@@ -27,6 +29,7 @@ public static class RomFsStager
             if (excludeWindowsBinaries && WindowsBinaryExtensions.Contains(Path.GetExtension(file))) continue;
 
             var relative = Path.GetRelativePath(gameRoot, file);
+            if (archiveName is not null && relative.Equals(archiveName, StringComparison.OrdinalIgnoreCase)) continue;
 
             // RomFS is read-only and runtimes save to the SD card, so PC saves are useless here.
             if (!relative.Contains(Path.DirectorySeparatorChar) && SaveData.IsSaveFile(name))
@@ -42,6 +45,14 @@ public static class RomFsStager
             bytes += new FileInfo(file).Length;
         }
         log($"Copied {gameFiles} game files." + (saveFiles > 0 ? $" Left out {saveFiles} PC save files (saves live on the SD card)." : ""));
+
+        if (archiveName is not null && File.Exists(Path.Combine(gameRoot, archiveName)))
+        {
+            var (files, size) = Unpack(Path.Combine(gameRoot, archiveName), destination, lowercaseNames, ct);
+            log($"Unpacked {files} files from {archiveName}.");
+            gameFiles += files;
+            bytes += size;
+        }
 
         if (!string.IsNullOrWhiteSpace(rtpPath))
         {
@@ -66,6 +77,30 @@ public static class RomFsStager
         }
 
         return new RomFsStats(gameFiles, rtpFiles, bytes);
+    }
+
+    /// <summary>
+    /// Unpacks a VX Ace archive over the loose files: when a file is in both, RGSS uses the archive's.
+    /// </summary>
+    private static (int Files, long Bytes) Unpack(string archivePath, string destination, bool lowercaseNames, CancellationToken ct)
+    {
+        using var archive = Rgss3aArchive.Open(archivePath);
+        string root = Path.GetFullPath(destination) + Path.DirectorySeparatorChar;
+        int files = 0;
+        long bytes = 0;
+        foreach (var entry in archive.Entries)
+        {
+            ct.ThrowIfCancellationRequested();
+            var target = Path.GetFullPath(Path.Combine(root, lowercaseNames ? AsciiLower(entry.Name) : entry.Name));
+            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"The archive has a file outside the game folder: {entry.Name}");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.WriteAllBytes(target, archive.Read(entry));
+            files++;
+            bytes += entry.Size;
+        }
+        return (files, bytes);
     }
 
     /// <summary>Lowercases A-Z only: the VxAce3DS runtime folds romfs paths the same way, so lookups match.</summary>
