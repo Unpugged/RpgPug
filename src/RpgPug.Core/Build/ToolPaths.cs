@@ -14,10 +14,23 @@ public sealed class ToolPaths
     /// <summary>VxAce3DS runtime (RPG Maker VX Ace games), as an ELF. Ships in tools/.</summary>
     public string? VxAceElf { get; set; }
 
-    /// <summary>The runtime ELF a game of this engine runs on.</summary>
-    public string? RuntimeElfFor(EngineKind engine) => engine == EngineKind.VxAce ? VxAceElf : RuntimeElf;
+    /// <summary>RpgMV3DS runtime (RPG Maker MV games), as an ELF. Ships in tools/.</summary>
+    public string? MvElf { get; set; }
 
-    public static string RuntimeName(EngineKind engine) => engine == EngineKind.VxAce ? "VxAce3DS runtime" : "EasyRPG Player";
+    /// <summary>The runtime ELF a game of this engine runs on.</summary>
+    public string? RuntimeElfFor(EngineKind engine) => engine switch
+    {
+        EngineKind.VxAce => VxAceElf,
+        EngineKind.Mv => MvElf,
+        _ => RuntimeElf,
+    };
+
+    public static string RuntimeName(EngineKind engine) => engine switch
+    {
+        EngineKind.VxAce => "VxAce3DS runtime",
+        EngineKind.Mv => "RpgMV3DS runtime",
+        _ => "EasyRPG Player",
+    };
 
     /// <summary>Optional replacement for the built-in RSF template.</summary>
     public string? RsfTemplate { get; set; }
@@ -36,10 +49,12 @@ public sealed class ToolPaths
     {
         if (!File.Exists(MakeRom)) yield return "makerom.exe not found. Put it in the tools folder or set its path.";
         if (!File.Exists(BannerTool)) yield return "bannertool.exe not found. Put it in the tools folder or set its path.";
-        if (engine != EngineKind.VxAce && !File.Exists(RuntimeElf))
+        if (engine is null or EngineKind.Rpg2k && !File.Exists(RuntimeElf))
             yield return "easyrpg-player.elf not found. It ships in the tools folder; re-extract the download or set its path.";
         if (engine is null or EngineKind.VxAce && !File.Exists(VxAceElf))
             yield return "vxace3ds.elf not found. It ships in the tools folder; re-extract the download or set its path.";
+        if (engine is EngineKind.Mv && !File.Exists(MvElf))
+            yield return "rpgmv3ds.elf not found. It ships in the tools folder; re-extract the download or set its path.";
         if (!string.IsNullOrWhiteSpace(RsfTemplate) && !File.Exists(RsfTemplate)) yield return "Custom RSF template not found.";
     }
 }
@@ -63,6 +78,7 @@ public static class ToolLocator
         result.BannerTool = Keep(result.BannerTool) ?? FindFile(folders, "bannertool.exe") ?? FindOnPath("bannertool.exe");
         result.RuntimeElf = Keep(result.RuntimeElf) ?? FindFile(folders, "easyrpg-player.elf");
         result.VxAceElf = Keep(result.VxAceElf) ?? FindFile(folders, "vxace3ds.elf");
+        result.MvElf = Keep(result.MvElf) ?? FindFile(folders, "rpgmv3ds.elf");
         result.RsfTemplate = Keep(result.RsfTemplate) ?? FindFile(folders, "template.rsf");
         result.Ffmpeg = Keep(result.Ffmpeg) ?? FindFile(folders, "ffmpeg.exe") ?? FindOnPath("ffmpeg.exe");
         return result;

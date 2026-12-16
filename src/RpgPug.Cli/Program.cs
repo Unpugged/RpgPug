@@ -56,7 +56,7 @@ internal static class Program
 
         Tools (default: searched in tools\ folders and PATH)
           --makerom <exe>  --bannertool <exe>  --rsf <template.rsf>
-          --elf <easyrpg-player.elf>  --vxace-elf <vxace3ds.elf>   (both ship in tools\)
+          --elf <easyrpg-player.elf>  --vxace-elf <vxace3ds.elf>  --mv-elf <rpgmv3ds.elf>   (all ship in tools\)
           --ffmpeg <exe>           ffmpeg for VX Ace movies (ffprobe must be beside it)
           --keep-work              Keep the temp work folder
           --label <text>           Build name logged on line 1 of the runtime's log (default: CIA file name)
@@ -108,6 +108,7 @@ internal static class Program
         configured.BannerTool = o.BannerTool ?? configured.BannerTool;
         configured.RuntimeElf = o.Elf ?? configured.RuntimeElf;
         configured.VxAceElf = o.VxAceElf ?? configured.VxAceElf;
+        configured.MvElf = o.MvElf ?? configured.MvElf;
         configured.RsfTemplate = o.Rsf ?? configured.RsfTemplate;
         configured.Ffmpeg = o.Ffmpeg ?? configured.Ffmpeg;
         var tools = ToolLocator.Resolve(configured);
@@ -305,6 +306,7 @@ internal sealed class Options
     public string? BannerTool { get; private set; }
     public string? Elf { get; private set; }
     public string? VxAceElf { get; private set; }
+    public string? MvElf { get; private set; }
     public string? Rsf { get; private set; }
     public string? Ffmpeg { get; private set; }
     public bool KeepWork { get; private set; }
@@ -361,6 +363,7 @@ internal sealed class Options
                 case "--bannertool": o.BannerTool = Next(); break;
                 case "--elf": o.Elf = Next(); break;
                 case "--vxace-elf": o.VxAceElf = Next(); break;
+                case "--mv-elf": o.MvElf = Next(); break;
                 case "--rsf": o.Rsf = Next(); break;
                 case "--ffmpeg": o.Ffmpeg = Next(); break;
                 case "--keep-work": o.KeepWork = true; break;

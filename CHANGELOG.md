@@ -6,6 +6,9 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased (on master)
 
+- RPG Maker MV games can be packaged (experimental, mv-quickjs branch): the www folder goes to
+  romfs:/www/ for the new RpgMV3DS runtime (tools/rpgmv3ds.elf, or --mv-elf). PC saves in www/save and
+  macOS __MACOSX folders are left out. package-test.sh picks the runtime from the game folder.
 - Changelogs in every project.
 - Screen button for the VX Ace top screen: fit, widen or stretch (not tested on hardware yet).
 - BLACK SOULS I and II package and run alongside LonaRPG.
