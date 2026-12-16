@@ -1,3 +1,6 @@
 [submodule "VxAce3DS"]
 	path = VxAce3DS
 	url = https://github.com/Unpugged/VxAce3DS
+[submodule "RpgMV3DS"]
+	path = RpgMV3DS
+	url = https://github.com/Unpugged/RpgMV3DS
