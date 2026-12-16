@@ -6,6 +6,8 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased (on master)
 
+- Test CIA `test-cias\mv-fix4-fh.cia` (RpgMV3DS 2a1a10d): Fear & Hunger with the property cache and the
+  catch-up limit; loads and walks on the first real map in Azahar. Ready for a hardware test.
 - RpgMV3DS updated: QuickJS property cache, and a catch-up limit (a slow frame runs fewer catch-up
   updates, so the game slows down instead of drawing rarely). Fear & Hunger's first real map 0.2 -> 2.2
   fps in Azahar, at about 4% of real-time speed (not tried on hardware yet; no sound yet).
