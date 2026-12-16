@@ -6,6 +6,8 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased (on master)
 
+- RpgMV3DS updated: Fear & Hunger starts a new game and reaches its first map in Azahar (2.5 fps;
+  run from the SD card, not tried on hardware yet; no sound yet).
 - RpgMV3DS updated: Fear & Hunger reaches its title screen and main menu from its CIA in Azahar
   (mv-fix2-fh; not tried on hardware yet; no sound yet).
 - RPG Maker MV games can be packaged (experimental, mv-quickjs branch): the www folder goes to
