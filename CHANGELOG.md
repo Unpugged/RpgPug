@@ -1,0 +1,29 @@
+# Changelog
+
+What changed in RpgPug, newest first. Every change gets a line here when it is committed. The
+runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
+[RpgMV3DS](RpgMV3DS/CHANGELOG.md).
+
+## Unreleased (on master)
+
+- Changelogs in every project.
+- Screen button for the VX Ace top screen: fit, widen or stretch (not tested on hardware yet).
+- BLACK SOULS I and II package and run alongside LonaRPG.
+- Moving HOME Menu banners: the picture on a 3D card that sways or spins.
+- Redesigned window: compact, with a HOME Menu preview.
+- VX Ace games that keep their files in Game.rgss3a are unpacked at build time.
+
+## Stable v3 (2026-12-14)
+
+- Ships VxAce3DS v3-fix4 (JIT; close to native speed in LonaRPG's tutorial).
+
+## Stable v2 (2026-12-13)
+
+- Ships VxAce3DS fix7 (smooth on hardware, 17-24 FPS walking).
+
+## Earlier
+
+- 2026-12-12: renamed RpgCiaBuilder to RpgPug; VxAce3DS became a submodule; published packages check
+  every dependency and ship licence texts.
+- 2026-12-08: every CIA is stamped with a build label; package-test.sh added.
+- 2026-12-08: first version: the packager (command line, WPF app, core).
