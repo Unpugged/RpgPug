@@ -6,6 +6,10 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased (on master)
 
+- RpgMV3DS updated, **stable checkpoint `stable-mv-v1`** (mv-fix3-fh): from its CIA in Azahar, Fear & Hunger
+  loads a save and the player walks on the first real map (0.2 fps there; not tried on hardware yet;
+  no sound yet). Copies in `stable-builds\stable-mv-v1-fix3-fh.cia/.elf`. (The "first map" of the
+  entry below was the intro's cutscene map.)
 - RpgMV3DS updated: Fear & Hunger starts a new game and reaches its first map in Azahar (2.5 fps;
   run from the SD card, not tried on hardware yet; no sound yet).
 - RpgMV3DS updated: Fear & Hunger reaches its title screen and main menu from its CIA in Azahar
