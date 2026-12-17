@@ -19,3 +19,6 @@ outputs/
 # Local copies of known-good test builds
 stable-builds/
 __pycache__/
+
+# Console logs and build logs, kept locally
+/logs/

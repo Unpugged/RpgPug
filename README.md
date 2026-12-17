@@ -37,7 +37,8 @@ system, and homebrew isn't allowed to include it. Every homebrew app, these game
 
 Emulators such as Azahar/Citra don't need this file.
 
-If a game is still silent, check `sd:/rpgcia/vxace3ds/log.txt` (VX Ace games). It says `Audio off: ndspInit failed` when the
+If a game is still silent, check `log.txt` in the game's folder under `sd:/rpgcia/logs/` (VX Ace games; games built
+before 2026-12-17 write `sd:/rpgcia/vxace3ds/log.txt`). It says `Audio off: ndspInit failed` when the
 firmware is missing.
 
 ### Movies (VX Ace)

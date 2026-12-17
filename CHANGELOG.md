@@ -6,6 +6,10 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased (on master)
 
+- Test CIAs `mv-fix5-fh`, `v4-fix7-pnc` and `v4-fix8-sharp-lona` (in `test-cias\`) each write their log to
+  `sd:/rpgcia/logs/<build label>/`, so they can be run one after another and copied off together. All three
+  start in Azahar; not tested on hardware yet. RpgMV3DS updated.
+- A git-ignored `logs\` folder: `hardware\` for logs copied off the console, `build\` for build output.
 - Test CIA `test-cias\mv-fix4-fh.cia` (RpgMV3DS 2a1a10d): Fear & Hunger with the property cache and the
   catch-up limit; loads and walks on the first real map in Azahar. Ready for a hardware test.
 - RpgMV3DS updated: QuickJS property cache, and a catch-up limit (a slow frame runs fewer catch-up
