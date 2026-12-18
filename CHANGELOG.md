@@ -13,6 +13,9 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
   hardware), and has the same bottom screen as VxAce3DS. Test CIA `rpgmv3ds_fearhunger_memory_1`; not tested on hardware
   yet (no sound yet). The first hardware tests (`mv-fix5-fh`, `v4-fix7-pnc`, `v4-fix8-sharp-lona`) are written up in the
   runtimes' TEST_RESULTS.md.
+- VxAce3DS updated: LonaRPG's 2-3 s freezes in fights, Princess & Conquest's blue area, big memory blocks on a real 3DS,
+  and the bottom screen shared with RpgMV3DS. Test CIAs `vxace3ds_lona_combat_2` and `vxace3ds_pnc_bluetitle_3`; checked
+  in Azahar, not tested on hardware yet.
 - A git-ignored `logs\` folder: `hardware\` for logs copied off the console, `build\` for build output.
 - Test CIA `test-cias\mv-fix4-fh.cia` (RpgMV3DS 2a1a10d): Fear & Hunger with the property cache and the
   catch-up limit; loads and walks on the first real map in Azahar. Ready for a hardware test.
