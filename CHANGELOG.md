@@ -6,9 +6,13 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased (on master)
 
-- Test CIAs `mv-fix5-fh`, `v4-fix7-pnc` and `v4-fix8-sharp-lona` (in `test-cias\`) each write their log to
-  `sd:/rpgcia/logs/<build label>/`, so they can be run one after another and copied off together. All three
-  start in Azahar; not tested on hardware yet. RpgMV3DS updated.
+- Test CIAs are named `<project>_<game>_<testname>_<revision>` (e.g. `vxace3ds_pnc_bluetitle_1`). `package-test.sh`
+  checks the name, finds the game by it, never uses a name twice, and keeps only each game's latest test in
+  `test-cias\`. It also refuses to package when the two runtimes' bottom-screen code differs.
+- RpgMV3DS updated: Fear & Hunger gets past the intro on the memory layout of a real 3DS (the "Loading Error" on
+  hardware), and has the same bottom screen as VxAce3DS. Test CIA `rpgmv3ds_fearhunger_memory_1`; not tested on hardware
+  yet (no sound yet). The first hardware tests (`mv-fix5-fh`, `v4-fix7-pnc`, `v4-fix8-sharp-lona`) are written up in the
+  runtimes' TEST_RESULTS.md.
 - A git-ignored `logs\` folder: `hardware\` for logs copied off the console, `build\` for build output.
 - Test CIA `test-cias\mv-fix4-fh.cia` (RpgMV3DS 2a1a10d): Fear & Hunger with the property cache and the
   catch-up limit; loads and walks on the first real map in Azahar. Ready for a hardware test.
