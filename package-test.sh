@@ -45,7 +45,7 @@ fi
 # The bottom screen (Controls, Screen, Screenshot, loading bar) and the memory allocator must be the same in
 # both runtimes.
 differ=""
-for f in source/{controls,ctlpanel,loadscreen,screenshot,heap,pagealloc}.{c,h} data/padart.bin; do
+for f in source/{controls,ctlpanel,loadscreen,bootpug,screenshot,heap,pagealloc}.{c,h} data/padart.bin; do
     cmp -s <(tr -d '\r' < "$here/VxAce3DS/runtime/$f") <(tr -d '\r' < "$here/RpgMV3DS/runtime/$f") || differ="$differ $f"
 done
 [ -z "$differ" ] || { echo "These files must be the same in VxAce3DS/runtime and RpgMV3DS/runtime, but differ:$differ"; exit 1; }

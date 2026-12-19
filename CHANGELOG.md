@@ -6,6 +6,9 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased (on master)
 
+- Both runtimes updated: an ASCII pug on the top screen while a game loads; Princess & Conquest's world map has its ground
+  and opens more than twice as fast. Test CIAs `vxace3ds_pnc_worldmap_1`, `vxace3ds_lona_pug_1` and
+  `rpgmv3ds_fearhunger_pug_1`; checked in Azahar, not tested on hardware yet.
 - Stable checkpoint `stable-mv-v2`: the first RpgMV3DS build that works on a New 3DS XL (Fear & Hunger, slow, no sound
   yet). Hardware results of all three games are in the runtimes' TEST_RESULTS.md.
 - Test CIAs are named `<project>_<game>_<testname>_<revision>` (e.g. `vxace3ds_pnc_bluetitle_1`). `package-test.sh`
