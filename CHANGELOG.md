@@ -6,6 +6,10 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased (on master)
 
+- VxAce3DS updated: an optional map zoom (a slider in the Screen panel), and faster scripts: Princess & Conquest's tavern
+  runs at about 15.5 FPS in Azahar instead of 12. Test CIA `vxace3ds_pnc_zoom-speed_1`; checked in Azahar, not tested on
+  hardware yet. The previous test on hardware (2026-12-19): the world map and the pug work, but Princess & Conquest crashes
+  when it's closed from the HOME Menu.
 - Both runtimes updated: an ASCII pug on the top screen while a game loads; Princess & Conquest's world map has its ground
   and opens more than twice as fast. Test CIAs `vxace3ds_pnc_worldmap_1`, `vxace3ds_lona_pug_1` and
   `rpgmv3ds_fearhunger_pug_1`; checked in Azahar, not tested on hardware yet.
