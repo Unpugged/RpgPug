@@ -6,12 +6,14 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased (on master)
 
+- Stable checkpoint `stable-mv-v2`: the first RpgMV3DS build that works on a New 3DS XL (Fear & Hunger, slow, no sound
+  yet). Hardware results of all three games are in the runtimes' TEST_RESULTS.md.
 - Test CIAs are named `<project>_<game>_<testname>_<revision>` (e.g. `vxace3ds_pnc_bluetitle_1`). `package-test.sh`
   checks the name, finds the game by it, never uses a name twice, and keeps only each game's latest test in
   `test-cias\`. It also refuses to package when the two runtimes' bottom-screen code differs.
 - RpgMV3DS updated: Fear & Hunger gets past the intro on the memory layout of a real 3DS (the "Loading Error" on
-  hardware), and has the same bottom screen as VxAce3DS. Test CIA `rpgmv3ds_fearhunger_memory_1`; not tested on hardware
-  yet (no sound yet). The first hardware tests (`mv-fix5-fh`, `v4-fix7-pnc`, `v4-fix8-sharp-lona`) are written up in the
+  hardware), and has the same bottom screen as VxAce3DS. Test CIA `rpgmv3ds_fearhunger_memory_1`; works on
+  hardware (no sound yet). The first hardware tests (`mv-fix5-fh`, `v4-fix7-pnc`, `v4-fix8-sharp-lona`) are written up in the
   runtimes' TEST_RESULTS.md.
 - VxAce3DS updated: LonaRPG's 2-3 s freezes in fights, Princess & Conquest's blue area, big memory blocks on a real 3DS,
   and the bottom screen shared with RpgMV3DS. Test CIAs `vxace3ds_lona_combat_2` and `vxace3ds_pnc_bluetitle_3`; checked
