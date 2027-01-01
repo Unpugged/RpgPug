@@ -25,7 +25,7 @@ public static class EngineKindExtensions
     };
 
     /// <summary>Whether a 3DS runtime exists that this tool can package the engine with.</summary>
-    public static bool IsSupported(this EngineKind kind) => kind is EngineKind.Rpg2k or EngineKind.VxAce;
+    public static bool IsSupported(this EngineKind kind) => kind is EngineKind.Rpg2k or EngineKind.VxAce or EngineKind.Mv;
 
     public static string SupportSummary(this EngineKind kind) => kind switch
     {
@@ -33,8 +33,10 @@ public static class EngineKindExtensions
         EngineKind.VxAce => "Supported: runs on the VxAce3DS runtime (New 3DS strongly recommended).",
         EngineKind.Xp or EngineKind.Vx =>
             "Not supported yet: needs an RGSS (Ruby) runtime for 3DS, which so far only covers VX Ace.",
-        EngineKind.Mv or EngineKind.Mz =>
-            "Not supported: MV/MZ need a JavaScript + WebGL runtime the 3DS can't run at usable speed.",
+        EngineKind.Mv =>
+            "Experimental: runs on the RpgMV3DS runtime, which is still in early development (New 3DS only).",
+        EngineKind.Mz =>
+            "Not supported yet: MZ needs its own version of the RpgMV3DS runtime.",
         _ => "No RPG Maker game found in this folder.",
     };
 }

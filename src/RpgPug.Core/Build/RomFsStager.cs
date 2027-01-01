@@ -14,8 +14,12 @@ public static class RomFsStager
     private static readonly HashSet<string> JunkFiles =
         new(StringComparer.OrdinalIgnoreCase) { "Thumbs.db", "desktop.ini", ".DS_Store" };
 
+    // Folders no game reads: macOS archive leftovers.
+    private static readonly HashSet<string> JunkFolders = new(StringComparer.OrdinalIgnoreCase) { "__MACOSX" };
+
     public static RomFsStats Stage(string gameRoot, string destination, bool excludeWindowsBinaries, string? rtpPath,
-        Action<string> log, CancellationToken ct, bool lowercaseNames = false, string? archiveName = null)
+        Action<string> log, CancellationToken ct, bool lowercaseNames = false, string? archiveName = null,
+        IReadOnlyCollection<string>? skipFolders = null)
     {
         Directory.CreateDirectory(destination);
         int gameFiles = 0, rtpFiles = 0, saveFiles = 0;
@@ -30,6 +34,10 @@ public static class RomFsStager
 
             var relative = Path.GetRelativePath(gameRoot, file);
             if (archiveName is not null && relative.Equals(archiveName, StringComparison.OrdinalIgnoreCase)) continue;
+            var parts = relative.Split(Path.DirectorySeparatorChar);
+            if (parts.Take(parts.Length - 1).Any(JunkFolders.Contains)) continue;
+            if (skipFolders is not null && parts.Length > 1 &&
+                skipFolders.Contains(parts[0], StringComparer.OrdinalIgnoreCase)) continue;
 
             // RomFS is read-only and runtimes save to the SD card, so PC saves are useless here.
             if (!relative.Contains(Path.DirectorySeparatorChar) && SaveData.IsSaveFile(name))

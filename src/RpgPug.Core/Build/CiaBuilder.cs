@@ -78,11 +78,18 @@ public sealed class CiaBuilder(ToolPaths tools)
 
             // 4. RomFS
             Log(BuildLogLevel.Info, "Staging RomFS…");
-            var stats = await Task.Run(() => RomFsStager.Stage(project.Game.RootPath, Path.Combine(work, "romfs"),
-                project.ExcludeWindowsBinaries, project.RtpPath, m => Log(BuildLogLevel.Info, m), ct,
+            bool mv = project.Game.Engine == EngineKind.Mv;
+            // An MV game is its www folder (or the game folder itself in the newer layout without one).
+            // RpgMV3DS reads it from romfs:/www/; the NW.js player around it is never used.
+            string stageFrom = mv ? MvWebRoot(project.Game.RootPath) : project.Game.RootPath;
+            string stageTo = mv ? Path.Combine(work, "romfs", MvRomFsFolder) : Path.Combine(work, "romfs");
+            var stats = await Task.Run(() => RomFsStager.Stage(stageFrom, stageTo,
+                project.ExcludeWindowsBinaries || mv, mv ? null : project.RtpPath, m => Log(BuildLogLevel.Info, m), ct,
                 // VxAce3DS lowercases every romfs path it opens (RomFS lookups are case-sensitive, RPG Maker's aren't).
                 lowercaseNames: project.Game.Engine == EngineKind.VxAce,
-                archiveName: project.Game.Engine == EngineKind.VxAce ? "Game.rgss3a" : null), ct);
+                archiveName: project.Game.Engine == EngineKind.VxAce ? "Game.rgss3a" : null,
+                // MV keeps PC saves in www/save; the 3DS saves to the SD card instead.
+                skipFolders: mv ? ["save"] : null), ct);
             Log(BuildLogLevel.Info, $"RomFS: {stats.GameFiles + stats.RtpFiles} files, {FormatSize(stats.TotalBytes)}.");
 
             // VX Ace movies: the 3DS runtime can't decode Theora, so convert Movies/* to .vxm + .ogg.
@@ -92,7 +99,8 @@ public sealed class CiaBuilder(ToolPaths tools)
             // Save location contract (romfs:/rpgcia.ini)
             string runtimeElf = tools.RuntimeElfFor(project.Game.Engine)!;
             string savePath = SaveData.SavePathOnSd(project.SaveRoot, project.UniqueId, runtimeHonoursManifest: true);
-            SaveData.WriteManifest(Path.Combine(work, "romfs"), project, savePath, runtimeElf: runtimeElf);
+            SaveData.WriteManifest(Path.Combine(work, "romfs"), project, savePath, gameRoot: mv ? MvRomFsFolder : null,
+                runtimeElf: runtimeElf);
             Log(BuildLogLevel.Info, $"Build \"{project.EffectiveBuildLabel}\", runtime {runtimeElf} " +
                 $"(md5 {SaveData.RuntimeMd5(runtimeElf)}, {File.GetLastWriteTime(runtimeElf):yyyy-MM-dd HH:mm}).");
             if (RuntimeInspector.HonoursManifest(runtimeElf))
@@ -162,6 +170,16 @@ public sealed class CiaBuilder(ToolPaths tools)
                 }
             }
         }
+    }
+
+    /// <summary>Where an MV game sits in RomFS (romfs:/www/), as RpgMV3DS expects.</summary>
+    public const string MvRomFsFolder = "www";
+
+    /// <summary>The folder holding an MV game's index.html: www/ in the classic layout, else the game folder.</summary>
+    public static string MvWebRoot(string gameRoot)
+    {
+        string www = Path.Combine(gameRoot, "www");
+        return File.Exists(Path.Combine(www, "index.html")) ? www : gameRoot;
     }
 
     /// <summary>Shared by the build and the GUI/CLI "copy saves now" actions.</summary>
