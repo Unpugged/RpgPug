@@ -4,8 +4,11 @@ What changed in RpgPug, newest first. Every change gets a line here when it is c
 runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 [RpgMV3DS](RpgMV3DS/CHANGELOG.md).
 
-## Unreleased (on master)
+## Stable v4 (2026-12-31)
 
+- Ships VxAce3DS stable v4 (`vxace3ds_pnc_exit-check_2`). Hardware (2026-12-31): Princess & Conquest's map zoom works,
+  and the game closed from the HOME Menu without a crash. RpgMV3DS moves to master with it (Fear & Hunger works on
+  hardware, slow, no sound yet).
 - VxAce3DS updated: an optional map zoom (a slider in the Screen panel), and faster scripts: Princess & Conquest's tavern
   runs at about 15.5 FPS in Azahar instead of 12. Test CIA `vxace3ds_pnc_zoom-speed_1`; checked in Azahar, not tested on
   hardware yet. The previous test on hardware (2026-12-19): the world map and the pug work, but Princess & Conquest crashes
