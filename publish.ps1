@@ -8,7 +8,7 @@ $out  = Join-Path $dist 'RpgPug'
 $zip  = Join-Path $dist 'RpgPug-win-x64.zip'
 
 # Everything in tools\ that the download needs. Only these are packaged, so stray files stay out.
-$tools = 'makerom.exe', 'bannertool.exe', 'easyrpg-player.elf', 'vxace3ds.elf', 'ffmpeg.exe', 'ffprobe.exe',
+$tools = 'makerom.exe', 'bannertool.exe', 'easyrpg-player.elf', 'vxace3ds.elf', 'rpgmv3ds.elf', 'ffmpeg.exe', 'ffprobe.exe',
          'ffmpeg-LICENSE.txt', 'easyrpg-rpgcia-savepath.patch', 'README.md'
 
 $missing = @($tools | Where-Object { -not (Test-Path (Join-Path $root "tools\$_")) })
@@ -16,12 +16,21 @@ if ($missing) {
     throw "The download must be complete, but tools\ is missing: $($missing -join ', '). See tools\README.md for where to get each one."
 }
 
-# tools\vxace3ds.elf is what ships. Say so when the submodule holds a different build, instead of swapping it in unseen.
-$shipped = Join-Path $root 'tools\vxace3ds.elf'
-$built   = Join-Path $root 'VxAce3DS\runtime\vxace3ds.elf'
-if ((Test-Path $built) -and (Get-FileHash $built).Hash -ne (Get-FileHash $shipped).Hash) {
-    Write-Warning 'tools\vxace3ds.elf differs from VxAce3DS\runtime\vxace3ds.elf. Packaging the one in tools\; copy the other over it to ship that build.'
+# The runtimes in tools\ are what ships. Say so when a submodule holds a different build, instead of swapping it in unseen.
+foreach ($runtime in 'VxAce3DS\runtime\vxace3ds.elf', 'RpgMV3DS\runtime\rpgmv3ds.elf') {
+    $name    = Split-Path $runtime -Leaf
+    $shipped = Join-Path $root "tools\$name"
+    $built   = Join-Path $root $runtime
+    if ((Test-Path $built) -and (Get-FileHash $built).Hash -ne (Get-FileHash $shipped).Hash) {
+        Write-Warning "tools\$name differs from $runtime. Packaging the one in tools\; copy the other over it to ship that build."
+    }
 }
+
+# CIAs built with the packaged app are in its outputs folder: move them aside, and back once the zip is made.
+$outputs = Join-Path $out 'outputs'
+$kept    = Join-Path $dist 'outputs-kept'
+if (Test-Path $kept) { throw "$kept is left from a publish that failed. Move its files somewhere safe and delete it, then run this again." }
+if ((Test-Path $outputs) -and (Get-ChildItem $outputs -Force)) { Move-Item $outputs $kept }
 
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 if (Test-Path $zip) { Remove-Item $zip -Force }
@@ -49,5 +58,7 @@ $files = @(Get-ChildItem $out -Recurse -File)
 $bad = @($files | Where-Object { $sizes[$_.FullName.Substring($dist.Length + 1).Replace('\', '/')] -ne $_.Length })
 foreach ($f in 'RpgPug.exe', 'rpgcia.exe') { if (-not (Test-Path (Join-Path $out $f))) { $bad += $f } }
 if ($bad) { throw "The zip is incomplete: $($bad -join ', ')" }
+
+if (Test-Path $kept) { Remove-Item $outputs; Move-Item $kept $outputs }
 
 '{0}  ({1} files, {2:N0} MB)' -f $zip, $files.Count, ((Get-Item $zip).Length / 1MB)

@@ -7,7 +7,7 @@ namespace RpgPug.Core.Build;
 /// Where a converted game keeps its saves on the 3DS, and moving PC saves there.
 ///
 /// The contract with runtimes: every CIA carries <c>romfs:/rpgcia.ini</c> with a <c>SavePath=sdmc:/…</c> line.
-/// Both bundled runtimes (EasyRPG Player and VxAce3DS) save there, so all converted games keep their saves
+/// All bundled runtimes (EasyRPG Player, VxAce3DS and RpgMV3DS) save there, so all converted games keep their saves
 /// under one folder regardless of engine. A stock EasyRPG build would ignore the file and fall back to
 /// <c>sdmc:/easyrpg-player/&lt;title id&gt;</c>.
 /// </summary>
@@ -52,14 +52,20 @@ public static partial class SaveData
     [GeneratedRegex(@"^Save\d{2}\.(lsd|rxdata|rvdata|rvdata2)$", RegexOptions.IgnoreCase)]
     private static partial Regex SaveFileRegex();
 
-    /// <summary>Saves in the game's root folder: Save01.lsd (2000/2003), Save01.rxdata/.rvdata/.rvdata2 (XP/VX/VX Ace).</summary>
+    /// <summary>PC saves: Save01.lsd (2000/2003), Save01.rxdata/.rvdata/.rvdata2 (XP/VX/VX Ace).</summary>
     public static bool IsSaveFile(string fileName) => SaveFileRegex().IsMatch(fileName);
 
+    /// <summary>PC saves in the game folder or any folder in it (some VX Ace games use Saves/ or UserData/).</summary>
     public static IReadOnlyList<string> FindSaves(string gameRoot) =>
         Directory.Exists(gameRoot)
-            ? Directory.EnumerateFiles(gameRoot).Where(f => IsSaveFile(Path.GetFileName(f)))
+            ? Directory.EnumerateFiles(gameRoot, "Save*", SubfolderSearch).Where(f => IsSaveFile(Path.GetFileName(f)))
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList()
             : [];
+
+    private static readonly EnumerationOptions SubfolderSearch = new()
+    {
+        RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive,
+    };
 
     /// <summary>Maps "sdmc:/a/b" onto a folder that stands for the SD card root, e.g. "E:\" → "E:\a\b".</summary>
     public static string ToLocalPath(string sdPath, string sdCardRoot) =>
@@ -67,6 +73,7 @@ public static partial class SaveData
 
     /// <summary>
     /// Copies the game's PC saves into <paramref name="sdCardRoot"/> at the path the 3DS will look in.
+    /// A save in a subfolder keeps that subfolder, which is where the runtime looks for it.
     /// Never overwrites: a save already on the card may hold progress made on the 3DS.
     /// </summary>
     public static SaveExportResult ExportSaves(string gameRoot, string sdSavePath, string sdCardRoot)
@@ -80,13 +87,14 @@ public static partial class SaveData
         Directory.CreateDirectory(target);
         foreach (var save in saves)
         {
-            var name = Path.GetFileName(save);
+            var name = Path.GetRelativePath(gameRoot, save);
             var dest = Path.Combine(target, name);
             if (File.Exists(dest))
             {
                 skipped.Add(name);
                 continue;
             }
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             File.Copy(save, dest);
             copied.Add(name);
         }

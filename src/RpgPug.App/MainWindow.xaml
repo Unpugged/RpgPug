@@ -351,8 +351,18 @@
                                         <DockPanel Margin="0,6,0,0">
                                             <TextBlock DockPanel.Dock="Left" Width="92" FontWeight="SemiBold" Text="New 3DS"
                                                        ToolTip="New 3DS, New 3DS XL and New 2DS XL" />
-                                            <TextBlock Foreground="{StaticResource GoodBrush}" TextWrapping="Wrap"
-                                                       Text="Full speed: 804 MHz CPU and L2 cache are switched on." />
+                                            <TextBlock Text="{Binding NewModelStatus}" TextWrapping="Wrap">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding NewModelConcern}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </DockPanel>
                                     </StackPanel>
                                 </Border>
@@ -497,7 +507,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                                     </Grid.RowDefinitions>
                                     <TextBlock Text="makerom" Style="{StaticResource FieldLabel}" />
                                     <TextBox Grid.Column="1" Text="{Binding MakeRomPath}" />
@@ -515,6 +525,10 @@
                                     <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding VxAceElfPath}" />
                                     <Button Grid.Row="3" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE8E5;"
                                             Command="{Binding BrowseVxAceElfCommand}" ToolTip="Locate the VxAce3DS .elf…" />
+                                    <TextBlock Grid.Row="4" Text="MV .elf" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding MvElfPath}" />
+                                    <Button Grid.Row="4" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE8E5;"
+                                            Command="{Binding BrowseMvElfCommand}" ToolTip="Locate the RpgMV3DS .elf…" />
                                 </Grid>
                                 <TextBlock Text="{Binding ToolStatus}" FontFamily="Consolas" FontSize="11" Margin="0,8,0,0"
                                            TextWrapping="Wrap" Foreground="{StaticResource LabelBrush}" />

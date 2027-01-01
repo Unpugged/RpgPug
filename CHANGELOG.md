@@ -4,6 +4,15 @@ What changed in RpgPug, newest first. Every change gets a line here when it is c
 runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 [RpgMV3DS](RpgMV3DS/CHANGELOG.md).
 
+## Unreleased
+
+- PC saves in a subfolder (Princess & Conquest's `Saves\`, LonaRPG's `UserData\`) are left out of the CIA too, and
+  "Copy PC saves" now finds them and keeps their folder on the SD card.
+- The window knows MV games: the speed check no longer says they can't be converted, and Tools shows the RpgMV3DS
+  runtime and lets you pick another one.
+- The download includes the MV runtime and its licences. `publish.ps1` no longer deletes the CIAs in `dist\RpgPug\outputs`.
+- README: MV is experimental instead of not convertible.
+
 ## Stable v4 (2026-12-31)
 
 - Ships VxAce3DS stable v4 (`vxace3ds_pnc_exit-check_2`). Hardware (2026-12-31): Princess & Conquest's map zoom works,

@@ -53,7 +53,7 @@ public sealed class ToolPaths
             yield return "easyrpg-player.elf not found. It ships in the tools folder; re-extract the download or set its path.";
         if (engine is null or EngineKind.VxAce && !File.Exists(VxAceElf))
             yield return "vxace3ds.elf not found. It ships in the tools folder; re-extract the download or set its path.";
-        if (engine is EngineKind.Mv && !File.Exists(MvElf))
+        if (engine is null or EngineKind.Mv && !File.Exists(MvElf))
             yield return "rpgmv3ds.elf not found. It ships in the tools folder; re-extract the download or set its path.";
         if (!string.IsNullOrWhiteSpace(RsfTemplate) && !File.Exists(RsfTemplate)) yield return "Custom RSF template not found.";
     }

@@ -11,12 +11,13 @@ In a source checkout only this file and the patch are here: the programs below a
 | `bannertool.exe` | Builds the SMDH icon and the Home Menu banner |
 | `easyrpg-player.elf` | EasyRPG Player for 3DS, the runtime for RPG Maker 2000/2003 games. Built with RpgPug's save-folder support included |
 | `vxace3ds.elf` | VxAce3DS, the runtime for RPG Maker VX Ace games |
+| `rpgmv3ds.elf` | RpgMV3DS, the runtime for RPG Maker MV games (experimental) |
 | `ffmpeg.exe`, `ffprobe.exe`, `ffmpeg-LICENSE.txt` | Convert VX Ace movies to a format the 3DS can play |
 | `template.rsf` *(optional, not included)* | Drop one here to replace the built-in RSF, only if you need different permissions or memory settings |
 
 The builder finds this folder next to the program (or in any parent folder). You can point it somewhere else with the
 `RPGCIA_TOOLS` environment variable, override a single file in the GUI under **Tools**, or pass `--makerom`,
-`--bannertool`, `--elf`, `--vxace-elf` or `--ffmpeg` to the CLI. Leave a path empty to use the file from this folder.
+`--bannertool`, `--elf`, `--vxace-elf`, `--mv-elf` or `--ffmpeg` to the CLI. Leave a path empty to use the file from this folder.
 
 ## Where to get them
 
@@ -27,10 +28,11 @@ The builder finds this folder next to the program (or in any parent folder). You
 | `ffmpeg.exe`, `ffprobe.exe` | 8.0.1 essentials | <https://www.gyan.dev/ffmpeg/builds/>; save its `LICENSE` as `ffmpeg-LICENSE.txt` |
 | `easyrpg-player.elf` | see "Licences and source" | Build EasyRPG Player for 3DS with the patch applied |
 | `vxace3ds.elf` | this repository's submodule | Build it in `VxAce3DS/runtime` (see its README) and copy it here |
+| `rpgmv3ds.elf` | this repository's submodule | Build it in `RpgMV3DS/runtime` (see its README) and copy it here |
 
 ## Saves
 
-Both runtimes save where the CIA's `romfs:/rpgcia.ini` says (default `sdmc:/rpgcia/saves/<title id>`), so every
+All runtimes save where the CIA's `romfs:/rpgcia.ini` says (default `sdmc:/rpgcia/saves/<title id>`), so every
 converted game keeps its saves in one place.
 
 ## Licences and source

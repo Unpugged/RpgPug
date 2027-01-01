@@ -8,7 +8,8 @@ pick a game and everything is auto-detected (engine, title, icon, banner). Chang
 | RPG Maker 2000 / 2003 | ✅ Packaged with **EasyRPG Player** for 3DS |
 | VX Ace | ✅ Packaged with the **VxAce3DS** runtime |
 | XP / VX | ❌ Detected, not convertible yet |
-| MV / MZ | ❌ Detected, not convertible (needs JS + WebGL; too slow on 3DS) |
+| MV | 🧪 Experimental: packaged with the **RpgMV3DS** runtime. New 3DS only, very slow, no sound yet |
+| MZ | ❌ Detected, not convertible yet |
 
 ## Playing a built CIA on your 3DS
 
@@ -49,7 +50,8 @@ If they're removed, the build still works and the game skips its movies.
 
 ## Getting the source
 
-The VX Ace runtime, [VxAce3DS](https://github.com/Unpugged/VxAce3DS), is a submodule, so one command gets everything:
+The VX Ace runtime, [VxAce3DS](https://github.com/Unpugged/VxAce3DS), and the MV runtime,
+[RpgMV3DS](https://github.com/Unpugged/RpgMV3DS), are submodules, so one command gets everything:
 
 ```
 git clone --recurse-submodules https://github.com/Unpugged/RpgPug
@@ -65,12 +67,13 @@ The packaged download already includes them all.
 
 ```
 VxAce3DS/              the VX Ace runtime and its analyzer (submodule; has its own README)
+RpgMV3DS/              the MV runtime (submodule; has its own README)
 src/
   RpgPug.Core   detection, icon/banner extraction + rendering, build pipeline (shared)
   RpgPug.App    WPF GUI, MVVM (Views → ViewModels → Core; dialogs behind IDialogService)
   RpgPug.Cli    console app "rpgcia": same pipeline, everything auto-detected
 tools/                 everything the build needs (included in the packaged download only): makerom, bannertool,
-                       easyrpg-player.elf, vxace3ds.elf, ffmpeg/ffprobe (see tools/README.md)
+                       easyrpg-player.elf, vxace3ds.elf, rpgmv3ds.elf, ffmpeg/ffprobe (see tools/README.md)
 licenses/              licence texts for everything bundled in the download
 outputs/               built CIAs go here by default (change it in the app, e.g. to your SD card)
 ```
@@ -116,10 +119,10 @@ TitleId=000400000EC3EA00
 SavePath=sdmc:/rpgcia/saves/000400000EC3EA00
 ```
 
-Both bundled runtimes (EasyRPG Player and VxAce3DS) save to `SavePath`, and the builder shows that folder before you
+All bundled runtimes (EasyRPG Player, VxAce3DS and RpgMV3DS) save to `SavePath`, and the builder shows that folder before you
 build. If you set your own runtime ELF under **Tools** and it doesn't read the manifest, the builder warns you.
 
-- **PC saves (`Save##.lsd`)** are left out of the CIA. With *Copy PC saves* on, they're copied to the right
+- **PC saves (`Save##.lsd`, `Save##.rvdata2`, in the game folder or a folder in it)** are left out of the CIA. With *Copy PC saves* on, they're copied to the right
   folder on your SD card (pick its drive), or into an `SD card` folder next to the CIA for you to copy over.
   Saves already on the card are never overwritten. EasyRPG uses RPG_RT's save format, so PC saves load as they are.
 - **The save folder follows the unique ID** (title ID = `00040000` + unique ID + `00`). Keep the ID the same
@@ -132,7 +135,7 @@ build. If you set your own runtime ELF under **Tools** and it doesn't read the m
 2. `bannertool makesmdh` → `icon.icn`, then `bannertool makebanner` → `banner.bnr`. A moving banner (Sway / Spin) is first
    built as `banner.cgfx` from a template ([tools/banner](tools/banner/README.md)) and passed with `-ci`.
 3. Copy the game into `romfs/`, leaving out `.exe`/`.dll` and optionally merging an RTP. The game's own files win.
-4. `makerom -f cia` with the runtime ELF for the engine (EasyRPG or VxAce3DS), `template.rsf`, icon, banner and RomFS.
+4. `makerom -f cia` with the runtime ELF for the engine (EasyRPG, VxAce3DS or RpgMV3DS), `template.rsf`, icon, banner and RomFS.
    EasyRPG's 3DS build starts a game automatically when `romfs:/RPG_RT.lmt` exists,
    so the game goes at the RomFS root (confirmed in EasyRPG's `src/platform/3ds/main.cpp`).
 5. After a successful build, copy the PC saves if that option is on.
