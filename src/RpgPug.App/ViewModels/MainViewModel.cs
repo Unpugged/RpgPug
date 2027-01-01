@@ -35,7 +35,8 @@ public sealed class MainViewModel : ObservableObject
         nameof(ValidationSummary), nameof(CanBuild), nameof(IconPreview), nameof(BannerPreview),
         nameof(StatusText), nameof(AudioInfo), nameof(ToolStatus), nameof(ToolsReady), nameof(ToolsHeader),
         nameof(LastBuiltCia), nameof(IconSourceLabel), nameof(BannerSourceLabel),
-        nameof(OldModelStatus), nameof(OldModelDetails), nameof(OldModelConcern), nameof(IsCustomPreset),
+        nameof(OldModelStatus), nameof(OldModelDetails), nameof(OldModelConcern), nameof(NewModelStatus), nameof(NewModelConcern),
+        nameof(IsCustomPreset),
         nameof(SaveLocationText), nameof(SaveLocationWarning), nameof(PcSavesText),
         nameof(Problems), nameof(ShowLog), nameof(HasGameNotes), nameof(GameTitle), nameof(MovingBanner),
     ];
@@ -55,6 +56,7 @@ public sealed class MainViewModel : ObservableObject
         _bannerToolPath = settings.Tools.BannerTool ?? "";
         _runtimeElfPath = settings.Tools.RuntimeElf ?? "";
         _vxAceElfPath = settings.Tools.VxAceElf ?? "";
+        _mvElfPath = settings.Tools.MvElf ?? "";
         _saveRoot = string.IsNullOrWhiteSpace(settings.SaveRoot) ? SaveData.DefaultSaveRoot : settings.SaveRoot;
         _sdCardPath = settings.SdCardPath ?? "";
         _outputFolder = settings.EffectiveOutputFolder;
@@ -92,6 +94,7 @@ public sealed class MainViewModel : ObservableObject
         BrowseBannerToolCommand = new RelayCommand(() => BrowseTool("bannertool.exe", "bannertool|bannertool.exe|Programs|*.exe", v => BannerToolPath = v));
         BrowseElfCommand = new RelayCommand(() => BrowseTool("EasyRPG Player 3DS ELF", "ELF|*.elf|All files|*.*", v => RuntimeElfPath = v));
         BrowseVxAceElfCommand = new RelayCommand(() => BrowseTool("VxAce3DS runtime ELF", "ELF|*.elf|All files|*.*", v => VxAceElfPath = v));
+        BrowseMvElfCommand = new RelayCommand(() => BrowseTool("RpgMV3DS runtime ELF", "ELF|*.elf|All files|*.*", v => MvElfPath = v));
         OpenToolsFolderCommand = new RelayCommand(OpenToolsFolder);
 
         BuildCommand = new AsyncRelayCommand(BuildAsync, () => CanBuild);
@@ -135,6 +138,7 @@ public sealed class MainViewModel : ObservableObject
     public ICommand BrowseBannerToolCommand { get; }
     public ICommand BrowseElfCommand { get; }
     public ICommand BrowseVxAceElfCommand { get; }
+    public ICommand BrowseMvElfCommand { get; }
     public ICommand OpenToolsFolderCommand { get; }
     public ICommand BuildCommand { get; }
     public ICommand CancelBuildCommand { get; }
@@ -349,17 +353,30 @@ public sealed class MainViewModel : ObservableObject
     private bool _oldModelConcern;
     public bool OldModelConcern { get => _oldModelConcern; private set => SetProperty(ref _oldModelConcern, value); }
 
+    private string _newModelStatus = "";
+    public string NewModelStatus { get => _newModelStatus; private set => SetProperty(ref _newModelStatus, value); }
+
+    private bool _newModelConcern;
+    public bool NewModelConcern { get => _newModelConcern; private set => SetProperty(ref _newModelConcern, value); }
+
     private void UpdatePerformance(GameInfo game)
     {
+        NewModelConcern = game.Engine == EngineKind.Mv;
+        NewModelStatus = NewModelConcern
+            ? "Experimental: runs, but very slowly and without sound."
+            : "Full speed: 804 MHz CPU and L2 cache are switched on.";
+
         var report = game.Performance;
         if (report is null)
         {
-            // Only 2000/2003 games are analysed. VX Ace games run on VxAce3DS, which needs the New 3DS's speed.
-            bool vxAce = game.Engine == EngineKind.VxAce;
-            OldModelConcern = vxAce;
-            OldModelStatus = vxAce
-                ? "Likely too slow: VX Ace games need a New 3DS."
-                : "Not checked (this engine can't be converted).";
+            // Only 2000/2003 games are analysed. VX Ace and MV games need the New 3DS's speed.
+            OldModelConcern = game.Engine is EngineKind.VxAce or EngineKind.Mv;
+            OldModelStatus = game.Engine switch
+            {
+                EngineKind.VxAce => "Likely too slow: VX Ace games need a New 3DS.",
+                EngineKind.Mv => "Won't run: MV games need a New 3DS.",
+                _ => "Not checked (this engine can't be converted).",
+            };
             OldModelDetails = "";
             return;
         }
@@ -548,6 +565,13 @@ public sealed class MainViewModel : ObservableObject
     {
         get => _vxAceElfPath;
         set { if (SetProperty(ref _vxAceElfPath, value)) SaveToolPaths(); }
+    }
+
+    private string _mvElfPath;
+    public string MvElfPath
+    {
+        get => _mvElfPath;
+        set { if (SetProperty(ref _mvElfPath, value)) SaveToolPaths(); }
     }
 
     private string _toolStatus = "";
@@ -813,6 +837,7 @@ public sealed class MainViewModel : ObservableObject
         _settings.Tools.BannerTool = NullIfEmpty(BannerToolPath);
         _settings.Tools.RuntimeElf = NullIfEmpty(RuntimeElfPath);
         _settings.Tools.VxAceElf = NullIfEmpty(VxAceElfPath);
+        _settings.Tools.MvElf = NullIfEmpty(MvElfPath);
         _settings.Save();
         RefreshToolStatus();
     }
@@ -826,6 +851,7 @@ public sealed class MainViewModel : ObservableObject
             Line("bannertool", _resolvedTools.BannerTool),
             Line("EasyRPG Player (RPG Maker 2000/2003)", _resolvedTools.RuntimeElf),
             Line("VxAce3DS runtime (RPG Maker VX Ace)", _resolvedTools.VxAceElf),
+            Line("RpgMV3DS runtime (RPG Maker MV)", _resolvedTools.MvElf),
             _resolvedTools.RsfTemplate is { } rsf ? $"✓ custom RSF: {rsf}" : "• RSF: built-in template");
         ToolsReady = !_resolvedTools.MissingToolErrors().Any();
         OnPropertyChanged(nameof(ToolsHeader));

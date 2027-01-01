@@ -8,6 +8,7 @@ Licence texts for the programs and libraries that ship in the packaged RpgPug do
 | `dotnet.txt` | The .NET runtime bundled with `RpgPug.exe` and `rpgcia.exe` |
 | `easyrpg-player/` | `tools/easyrpg-player.elf` (GPLv3) and the libraries, fonts and synth linked into it |
 | `vxace3ds/` | The third-party code and font linked into `tools/vxace3ds.elf` |
+| `rpgmv3ds/` | The third-party code and font linked into `tools/rpgmv3ds.elf` |
 
 FFmpeg's licence is next to the program, in `tools/ffmpeg-LICENSE.txt`.
 

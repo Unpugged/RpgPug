@@ -40,8 +40,11 @@ public static class RomFsStager
                 skipFolders.Contains(parts[0], StringComparer.OrdinalIgnoreCase)) continue;
 
             // RomFS is read-only and runtimes save to the SD card, so PC saves are useless here.
-            if (!relative.Contains(Path.DirectorySeparatorChar) && SaveData.IsSaveFile(name))
+            // Some games keep them in their own folder (Saves/, UserData/); it stays, empty, for games that list it.
+            if (SaveData.IsSaveFile(name))
             {
+                var folder = Path.GetDirectoryName(relative)!;
+                Directory.CreateDirectory(Path.Combine(destination, lowercaseNames ? AsciiLower(folder) : folder));
                 saveFiles++;
                 continue;
             }
