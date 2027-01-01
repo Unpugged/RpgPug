@@ -122,12 +122,14 @@ SavePath=sdmc:/rpgcia/saves/000400000EC3EA00
 All bundled runtimes (EasyRPG Player, VxAce3DS and RpgMV3DS) save to `SavePath`, and the builder shows that folder before you
 build. If you set your own runtime ELF under **Tools** and it doesn't read the manifest, the builder warns you.
 
-- **PC saves (`Save##.lsd`, `Save##.rvdata2`, in the game folder or a folder in it)** are left out of the CIA. With *Copy PC saves* on, they're copied to the right
+- **PC saves (`Save##.lsd`, `Save##.rvdata2`, `file#.rpgsave`, in the game folder or a folder in it)** are left out of the CIA. With *Copy PC saves* on, they're copied to the right
   folder on your SD card (pick its drive), or into an `SD card` folder next to the CIA for you to copy over.
   Saves already on the card are never overwritten. EasyRPG uses RPG_RT's save format, so PC saves load as they are.
 - **The save folder follows the unique ID** (title ID = `00040000` + unique ID + `00`). Keep the ID the same
   when rebuilding a game, or its saves seem to vanish.
-- CLI: `--save-root`, `--sd <drive>`, `--no-saves`, `--copy-saves` (copy only, no build).
+- **Put the PC saves inside the CIA** (Saves tab, off for every game you open; VX Ace and MV) packs them along, so the game has
+  them without touching the SD card. A save made on the 3DS is used instead of the packed one. Don't share such a CIA.
+- CLI: `--save-root`, `--sd <drive>`, `--no-saves`, `--include-saves`, `--copy-saves` (copy only, no build).
 
 ## Build pipeline
 

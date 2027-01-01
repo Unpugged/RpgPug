@@ -1,17 +1,20 @@
 #!/bin/bash
 # Builds a hardware-test CIA with a freshly built runtime.
-#   ./package-test.sh <project>_<game>_<testname>_<revision> [game folder]
+#   ./package-test.sh [--include-saves] <project>_<game>_<testname>_<revision> [game folder]
 #   e.g. ./package-test.sh vxace3ds_pnc_bluetitle_1
 # project: vxace3ds or rpgmv3ds. game: one of the names below (or any name, with the game folder given).
+# --include-saves: put the game's PC saves in the CIA. Don't share such a CIA.
 # testname: what is being tested, in lower-case letters, digits and dashes. revision: 1, 2, 3... for each
 # new build of the same test; a label is never used twice.
 # The label is the CIA's name, line 1 of the 3DS log and the log's folder (sd:/rpgcia/logs/<label>/).
 # test-cias/ keeps only the latest test of each game: the older ones are deleted once this one is built.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
+saves=()
+if [ "$1" = "--include-saves" ]; then saves=(--include-saves); shift; fi
 label="$1"
 if ! [[ "$label" =~ ^(vxace3ds|rpgmv3ds)_([a-z0-9]+)_([a-z0-9-]+)_([1-9][0-9]*)$ ]]; then
-    echo "usage: package-test.sh <project>_<game>_<testname>_<revision> [game folder]"
+    echo "usage: package-test.sh [--include-saves] <project>_<game>_<testname>_<revision> [game folder]"
     echo "  e.g. vxace3ds_pnc_bluetitle_1 (project: vxace3ds or rpgmv3ds; lower case)"
     exit 1
 fi
@@ -63,7 +66,7 @@ have=$(md5sum < "$dist/tools/$name" | cut -c1-32)
 [ "$want" = "$have" ] || { echo "ERROR: packaged runtime $have != built runtime $want"; exit 1; }
 
 cd "$dist"
-./rpgcia.exe "$game" --target all --no-saves --label "$label" -o "outputs/$label.cia"
+./rpgcia.exe "$game" --target all --no-saves "${saves[@]}" --label "$label" -o "outputs/$label.cia"
 mv -f "outputs/$label.cia" "$here/test-cias/"
 for old in "$here/test-cias/${project}_${gamename}_"*.cia; do
     [ "$old" = "$here/test-cias/$label.cia" ] || { rm -f "$old"; echo "Deleted the older test $(basename "$old")"; }

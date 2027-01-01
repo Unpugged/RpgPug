@@ -38,6 +38,7 @@ public sealed class MainViewModel : ObservableObject
         nameof(OldModelStatus), nameof(OldModelDetails), nameof(OldModelConcern), nameof(NewModelStatus), nameof(NewModelConcern),
         nameof(IsCustomPreset),
         nameof(SaveLocationText), nameof(SaveLocationWarning), nameof(PcSavesText),
+        nameof(CanIncludePcSaves), nameof(IncludePcSavesHint),
         nameof(Problems), nameof(ShowLog), nameof(HasGameNotes), nameof(GameTitle), nameof(MovingBanner),
     ];
 
@@ -434,6 +435,21 @@ public sealed class MainViewModel : ObservableObject
         private set { if (SetProperty(ref _pcSaveCount, value)) OnPropertyChanged(nameof(PcSavesText)); }
     }
 
+    private bool _includePcSaves;
+    /// <summary>Pack the PC saves into the CIA. Never remembered: it starts off for every game that is opened.</summary>
+    public bool IncludePcSaves
+    {
+        get => _includePcSaves;
+        set { if (SetProperty(ref _includePcSaves, value)) OnPropertyChanged(nameof(IncludePcSavesHint)); }
+    }
+
+    public bool CanIncludePcSaves => PcSaveCount > 0 && Game is { } g && SaveData.RuntimeReadsPackedSaves(g.Engine);
+
+    public string IncludePcSavesHint =>
+        IncludePcSaves ? "Don't share this CIA: your saves go with it."
+        : Game is { } g && !SaveData.RuntimeReadsPackedSaves(g.Engine) ? "Only works for VX Ace and MV games. This one reads saves from the SD card only."
+        : "For your own use. A save made on the 3DS is used instead of the packed one.";
+
     public string PcSavesText => PcSaveCount switch
     {
         0 => "No PC saves in the game folder.",
@@ -667,7 +683,10 @@ public sealed class MainViewModel : ObservableObject
         _settings.Save();
 
         UpdatePerformance(game);
-        PcSaveCount = SaveData.FindSaves(game.RootPath).Count;
+        PcSaveCount = SaveData.CountSaves(game.RootPath);
+        IncludePcSaves = false;
+        OnPropertyChanged(nameof(CanIncludePcSaves));
+        OnPropertyChanged(nameof(IncludePcSavesHint));
 
         AddLog(game.Engine.IsSupported() ? BuildLogLevel.Info : BuildLogLevel.Warning,
             $"Detected {game.Engine.DisplayName()}: \"{game.Title}\" in {game.RootPath}");
@@ -897,6 +916,7 @@ public sealed class MainViewModel : ObservableObject
             NewOnly = NewOnly,
             SaveRoot = SaveRoot.Trim(),
             ExportPcSaves = ExportPcSaves && PcSaveCount > 0,
+            IncludePcSaves = IncludePcSaves && CanIncludePcSaves,
             SdCardPath = NullIfEmpty(SdCardPath),
             OutputPath = OutputPath,
         };

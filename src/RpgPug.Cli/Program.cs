@@ -47,11 +47,12 @@ internal static class Program
           --system-mode <64MB|72MB|80MB|96MB>    Original 3DS memory, overrides --target
           --system-mode-ext <Legacy|124MB>    New 3DS memory, overrides --target
 
-        Saves (PC Save##.lsd files are never put in the CIA; the 3DS keeps saves on the SD card)
+        Saves (the 3DS keeps saves on the SD card; PC saves are left out of the CIA unless you ask)
           --save-root <sdmc:/...>  SD folder for converted games' saves (default sdmc:/rpgcia/saves)
           --sd <folder>            Your SD card's drive/folder for copying PC saves
                                    (default: an "SD card" folder next to the CIA)
           --no-saves               Don't copy the game's PC saves
+          --include-saves          Put the PC saves in the CIA too (VX Ace and MV). Don't share such a CIA
           --copy-saves             Only copy the PC saves (no build), then exit
 
         Tools (default: searched in tools\ folders and PATH)
@@ -121,7 +122,7 @@ internal static class Program
         string? runtimeElf = tools.RuntimeElfFor(game.Engine);
         bool customRuntime = File.Exists(runtimeElf) && !RuntimeInspector.HonoursManifest(runtimeElf);
         string savePath = SaveData.SavePathOnSd(project.SaveRoot, project.UniqueId, !customRuntime);
-        int pcSaves = SaveData.FindSaves(game.RootPath).Count;
+        int pcSaves = SaveData.CountSaves(game.RootPath);
 
         Console.WriteLine($"  Icon:    {project.IconSourceDescription}");
         Console.WriteLine($"  Banner:  {project.BannerSourceDescription}" +
@@ -210,6 +211,7 @@ internal static class Program
         if (o.SaveRoot is { } saveRoot) p.SaveRoot = saveRoot;
         if (o.SdCard is { } sd) p.SdCardPath = sd;
         if (o.NoSaves) p.ExportPcSaves = false;
+        p.IncludePcSaves = o.IncludeSaves;
     }
 
     private static void PrintDetection(GameInfo game)
@@ -313,6 +315,7 @@ internal sealed class Options
     public string? SaveRoot { get; private set; }
     public string? SdCard { get; private set; }
     public bool NoSaves { get; private set; }
+    public bool IncludeSaves { get; private set; }
     public bool CopySavesOnly { get; private set; }
 
     public static Options Parse(string[] args)
@@ -370,6 +373,7 @@ internal sealed class Options
                 case "--save-root": o.SaveRoot = Next(); break;
                 case "--sd": o.SdCard = Next(); break;
                 case "--no-saves": o.NoSaves = true; break;
+                case "--include-saves": o.IncludeSaves = true; break;
                 case "--copy-saves": o.CopySavesOnly = true; break;
                 default:
                     if (a.StartsWith('-')) throw new ArgumentException($"Unknown option {a}.");
