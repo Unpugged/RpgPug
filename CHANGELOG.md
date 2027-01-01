@@ -4,8 +4,13 @@ What changed in RpgPug, newest first. Every change gets a line here when it is c
 runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 [RpgMV3DS](RpgMV3DS/CHANGELOG.md).
 
-## Unreleased
+## Stable v5 (2026-12-31)
 
+- Ships VxAce3DS stable v4 (unchanged) and RpgMV3DS `stable-mv-v3` (run in Azahar only, not on hardware yet).
+
+- A checkbox on the Saves tab puts the PC saves inside the CIA (VX Ace and MV, off for every game you open). Also
+  `--include-saves` for the command line and `package-test.sh`.
+- MV games' PC saves are found too, and "Copy PC saves" puts them where RpgMV3DS looks.
 - PC saves in a subfolder (Princess & Conquest's `Saves\`, LonaRPG's `UserData\`) are left out of the CIA too, and
   "Copy PC saves" now finds them and keeps their folder on the SD card.
 - The window knows MV games: the speed check no longer says they can't be converted, and Tools shows the RpgMV3DS

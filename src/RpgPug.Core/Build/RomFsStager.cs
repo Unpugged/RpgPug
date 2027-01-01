@@ -19,7 +19,7 @@ public static class RomFsStager
 
     public static RomFsStats Stage(string gameRoot, string destination, bool excludeWindowsBinaries, string? rtpPath,
         Action<string> log, CancellationToken ct, bool lowercaseNames = false, string? archiveName = null,
-        IReadOnlyCollection<string>? skipFolders = null)
+        IReadOnlyCollection<string>? skipFolders = null, bool includeSaves = false)
     {
         Directory.CreateDirectory(destination);
         int gameFiles = 0, rtpFiles = 0, saveFiles = 0;
@@ -37,16 +37,17 @@ public static class RomFsStager
             var parts = relative.Split(Path.DirectorySeparatorChar);
             if (parts.Take(parts.Length - 1).Any(JunkFolders.Contains)) continue;
             if (skipFolders is not null && parts.Length > 1 &&
-                skipFolders.Contains(parts[0], StringComparer.OrdinalIgnoreCase)) continue;
+                skipFolders.Contains(parts[0], StringComparer.OrdinalIgnoreCase) &&
+                !(includeSaves && SaveData.IsSaveFile(name))) continue;
 
-            // RomFS is read-only and runtimes save to the SD card, so PC saves are useless here.
+            // Saves live on the SD card, and a shared CIA shouldn't carry yours: PC saves are left out unless asked for.
             // Some games keep them in their own folder (Saves/, UserData/); it stays, empty, for games that list it.
             if (SaveData.IsSaveFile(name))
             {
                 var folder = Path.GetDirectoryName(relative)!;
                 Directory.CreateDirectory(Path.Combine(destination, lowercaseNames ? AsciiLower(folder) : folder));
                 saveFiles++;
-                continue;
+                if (!includeSaves) continue;
             }
 
             var target = Path.Combine(destination, lowercaseNames ? AsciiLower(relative) : relative);
@@ -55,7 +56,7 @@ public static class RomFsStager
             gameFiles++;
             bytes += new FileInfo(file).Length;
         }
-        log($"Copied {gameFiles} game files." + (saveFiles > 0 ? $" Left out {saveFiles} PC save files (saves live on the SD card)." : ""));
+        log($"Copied {gameFiles} game files." + (saveFiles > 0 && !includeSaves ? $" Left out {saveFiles} PC save files (saves live on the SD card)." : ""));
 
         if (archiveName is not null && File.Exists(Path.Combine(gameRoot, archiveName)))
         {

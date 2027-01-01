@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using RpgPug.Core.Games;
 
 namespace RpgPug.Core.Build;
 
@@ -49,18 +50,30 @@ public static partial class SaveData
 
     public static string NormalizeRoot(string root) => root.Trim().TrimEnd('/');
 
-    [GeneratedRegex(@"^Save\d{2}\.(lsd|rxdata|rvdata|rvdata2)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^Save\d{2}\.(lsd|rxdata|rvdata|rvdata2)$|^(file\d+|global)\.rpgsave$", RegexOptions.IgnoreCase)]
     private static partial Regex SaveFileRegex();
 
-    /// <summary>PC saves: Save01.lsd (2000/2003), Save01.rxdata/.rvdata/.rvdata2 (XP/VX/VX Ace).</summary>
+    /// <summary>PC saves: Save01.lsd (2000/2003), Save01.rxdata/.rvdata/.rvdata2 (XP/VX/VX Ace),
+    /// file1.rpgsave and their list global.rpgsave (MV). MV's settings (config.rpgsave) aren't a save.</summary>
     public static bool IsSaveFile(string fileName) => SaveFileRegex().IsMatch(fileName);
 
     /// <summary>PC saves in the game folder or any folder in it (some VX Ace games use Saves/ or UserData/).</summary>
     public static IReadOnlyList<string> FindSaves(string gameRoot) =>
         Directory.Exists(gameRoot)
-            ? Directory.EnumerateFiles(gameRoot, "Save*", SubfolderSearch).Where(f => IsSaveFile(Path.GetFileName(f)))
+            ? new[] { "Save*", "*.rpgsave" }.SelectMany(p => Directory.EnumerateFiles(gameRoot, p, SubfolderSearch))
+                .Where(f => IsSaveFile(Path.GetFileName(f)))
                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList()
             : [];
+
+    /// <summary>How many games are saved: MV's list of saves doesn't count as one.</summary>
+    public static int CountSaves(string gameRoot) =>
+        FindSaves(gameRoot).Count(f => !Path.GetFileName(f).Equals("global.rpgsave", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Whether the engine's runtime loads saves packed in the CIA. VxAce3DS and RpgMV3DS do, and prefer the SD card's
+    /// when both have one; EasyRPG Player only looks on the SD card.
+    /// </summary>
+    public static bool RuntimeReadsPackedSaves(EngineKind engine) => engine is EngineKind.VxAce or EngineKind.Mv;
 
     private static readonly EnumerationOptions SubfolderSearch = new()
     {
@@ -79,6 +92,7 @@ public static partial class SaveData
     public static SaveExportResult ExportSaves(string gameRoot, string sdSavePath, string sdCardRoot)
     {
         var saves = FindSaves(gameRoot);
+        var saveRoot = CiaBuilder.MvWebRoot(gameRoot);   // an MV game's paths start at its www folder
         var target = ToLocalPath(sdSavePath, sdCardRoot);
         var copied = new List<string>();
         var skipped = new List<string>();
@@ -87,7 +101,7 @@ public static partial class SaveData
         Directory.CreateDirectory(target);
         foreach (var save in saves)
         {
-            var name = Path.GetRelativePath(gameRoot, save);
+            var name = Path.GetRelativePath(saveRoot, save);
             var dest = Path.Combine(target, name);
             if (File.Exists(dest))
             {

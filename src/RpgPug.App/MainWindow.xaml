@@ -437,6 +437,12 @@
                                 </Grid>
                                 <Button Content="Copy saves now" HorizontalAlignment="Left" Margin="104,8,0,0"
                                         Command="{Binding CopySavesNowCommand}" />
+
+                                <Border Style="{StaticResource Divider}" />
+
+                                <CheckBox Content="Put the PC saves inside the CIA" IsChecked="{Binding IncludePcSaves}"
+                                          IsEnabled="{Binding CanIncludePcSaves}" />
+                                <TextBlock Text="{Binding IncludePcSavesHint}" Style="{StaticResource Hint}" Margin="26,2,0,0" />
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>

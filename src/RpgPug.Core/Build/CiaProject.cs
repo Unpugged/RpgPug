@@ -46,6 +46,11 @@ public sealed class CiaProject
     public string SaveRoot { get; set; } = SaveData.DefaultSaveRoot;
     /// <summary>Copy the game's Save##.lsd files to where the 3DS will look for them.</summary>
     public bool ExportPcSaves { get; set; } = true;
+    /// <summary>
+    /// Pack the PC saves into the CIA, for your own use: anyone who gets the CIA gets the saves. Off by default.
+    /// Only for engines whose runtime reads them there (<see cref="SaveData.RuntimeReadsPackedSaves"/>).
+    /// </summary>
+    public bool IncludePcSaves { get; set; }
     /// <summary>SD card (or a folder standing in for it). Null: an "SD card" folder next to the CIA.</summary>
     public string? SdCardPath { get; set; }
 

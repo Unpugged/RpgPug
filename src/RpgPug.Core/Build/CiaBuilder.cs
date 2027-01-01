@@ -83,13 +83,19 @@ public sealed class CiaBuilder(ToolPaths tools)
             // RpgMV3DS reads it from romfs:/www/; the NW.js player around it is never used.
             string stageFrom = mv ? MvWebRoot(project.Game.RootPath) : project.Game.RootPath;
             string stageTo = mv ? Path.Combine(work, "romfs", MvRomFsFolder) : Path.Combine(work, "romfs");
+            bool includeSaves = project.IncludePcSaves && SaveData.RuntimeReadsPackedSaves(project.Game.Engine);
+            if (project.IncludePcSaves && !includeSaves)
+                Log(BuildLogLevel.Warning, $"PC saves aren't put in the CIA: {ToolPaths.RuntimeName(project.Game.Engine)} only reads saves from the SD card.");
             var stats = await Task.Run(() => RomFsStager.Stage(stageFrom, stageTo,
                 project.ExcludeWindowsBinaries || mv, mv ? null : project.RtpPath, m => Log(BuildLogLevel.Info, m), ct,
                 // VxAce3DS lowercases every romfs path it opens (RomFS lookups are case-sensitive, RPG Maker's aren't).
                 lowercaseNames: project.Game.Engine == EngineKind.VxAce,
                 archiveName: project.Game.Engine == EngineKind.VxAce ? "Game.rgss3a" : null,
-                // MV keeps PC saves in www/save; the 3DS saves to the SD card instead.
-                skipFolders: mv ? ["save"] : null), ct);
+                // MV keeps PC saves and settings in www/save; the 3DS has its own on the SD card.
+                skipFolders: mv ? ["save"] : null,
+                includeSaves: includeSaves), ct);
+            if (includeSaves && SaveData.CountSaves(project.Game.RootPath) is > 0 and var packed)
+                Log(BuildLogLevel.Warning, $"{packed} PC save(s) are inside this CIA. Don't share it, or your saves go with it.");
             Log(BuildLogLevel.Info, $"RomFS: {stats.GameFiles + stats.RtpFiles} files, {FormatSize(stats.TotalBytes)}.");
 
             // VX Ace movies: the 3DS runtime can't decode Theora, so convert Movies/* to .vxm + .ogg.
