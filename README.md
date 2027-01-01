@@ -51,7 +51,8 @@ If they're removed, the build still works and the game skips its movies.
 ## Getting the source
 
 The VX Ace runtime, [VxAce3DS](https://github.com/Unpugged/VxAce3DS), and the MV runtime,
-[RpgMV3DS](https://github.com/Unpugged/RpgMV3DS), are submodules, so one command gets everything:
+[RpgMV3DS](https://github.com/Unpugged/RpgMV3DS), and the
+code they are going to share, [PugRpgRuntime](https://github.com/Unpugged/PugRpgRuntime), are submodules, so one command gets everything:
 
 ```
 git clone --recurse-submodules https://github.com/Unpugged/RpgPug
@@ -68,6 +69,7 @@ The packaged download already includes them all.
 ```
 VxAce3DS/              the VX Ace runtime and its analyzer (submodule; has its own README)
 RpgMV3DS/              the MV runtime (submodule; has its own README)
+PugRpgRuntime/         what both runtimes will share (submodule; only the plan so far)
 src/
   RpgPug.Core   detection, icon/banner extraction + rendering, build pipeline (shared)
   RpgPug.App    WPF GUI, MVVM (Views → ViewModels → Core; dialogs behind IDialogService)

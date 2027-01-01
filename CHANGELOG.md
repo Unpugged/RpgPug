@@ -4,6 +4,11 @@ What changed in RpgPug, newest first. Every change gets a line here when it is c
 runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 [RpgMV3DS](RpgMV3DS/CHANGELOG.md).
 
+## Unreleased
+
+- New submodule `PugRpgRuntime`: the code VxAce3DS and RpgMV3DS will share, so a feature is written once. Only the plan
+  so far; nothing is built from it yet.
+
 ## Stable v5 (2026-12-31)
 
 - Ships VxAce3DS stable v4 (unchanged) and RpgMV3DS `stable-mv-v3` (run in Azahar only, not on hardware yet).

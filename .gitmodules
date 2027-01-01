@@ -4,3 +4,6 @@
 [submodule "RpgMV3DS"]
 	path = RpgMV3DS
 	url = https://github.com/Unpugged/RpgMV3DS
+[submodule "PugRpgRuntime"]
+	path = PugRpgRuntime
+	url = https://github.com/Unpugged/PugRpgRuntime
