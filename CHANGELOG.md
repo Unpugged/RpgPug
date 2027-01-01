@@ -6,8 +6,8 @@ runtimes keep their own changelogs: [VxAce3DS](VxAce3DS/CHANGELOG.md) and
 
 ## Unreleased
 
-- New submodule `PugRpgRuntime`: the code VxAce3DS and RpgMV3DS will share, so a feature is written once. Only the plan
-  so far; nothing is built from it yet.
+- New submodule `PugRpgRuntime`: the code VxAce3DS and RpgMV3DS share, so a feature is written once. Both engines now build
+  their bottom screen, save folder and memory allocators from it. `package-test.sh` no longer compares copies.
 
 ## Stable v5 (2026-12-31)
 
